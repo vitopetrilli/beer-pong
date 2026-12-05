@@ -337,7 +337,7 @@ const isG=id=>/^invitado/i.test(id);
 const nm=id=>isG(id)?'Invitado':PL[id]?PL[id].nombre:id;
 const pName=k=>PA[k].nombre||pPlayers(k);
 const pPlayers=k=>lst(PA[k].j.map(nm));
-const NS=()=>({pj:0,pg:0,pp:0,dif:0,pd:0,pr:0,par:0,log:[]});
+const NS=()=>({pj:0,pg:0,pp:0,dif:0,pd:0,pr:0,par:0,vas:0,log:[]});
 function add(s,m,w){s.pj++;w?s.pg++:s.pp++;s.dif+=w?m.v:-m.v;if(m.v===6)w?s.pd++:s.pr++;if(m.v===1&&w)s.par++;s.log.push({m,w})}
 function fin(s){s.nf=new Set(s.log.map(e=>e.m.fecha)).size;s.ok=s.pj>=10||s.nf>=3;let c=0;for(let i=s.log.length-1;i>=0&&s.log[i].w;i--)c++;s.racha=c;s.desde=c?s.log[s.log.length-c].m.fecha:null;s.pct=pc(s.pg,s.pj);
   s.mejor=null;s.peor=null;for(const e of s.log){if(e.w&&(!s.mejor||e.m.v>=s.mejor.v))s.mejor=e.m;if(!e.w&&(!s.peor||e.m.v>=s.peor.v))s.peor=e.m}}
@@ -353,7 +353,7 @@ function build(){
     m.guest=[...m.g,...m.p].some(isG);m.t=m.g.length===1&&m.p.length===1?'1v1':m.g.length===2&&m.p.length===2&&!m.guest?'2v2':'otro';M.push(m);
     for(const [side,w] of [[m.g,true],[m.p,false]]){
       for(const id of side){if(isG(id))continue;const P=pl(id);if(!P.st){P.st=NS();P.s1=NS();P.s2=NS();P.s3=NS();P.comp={}}
-        add(P.st,m,w);if(m.t==='1v1')add(P.s1,m,w);if(m.t==='otro')add(P.s3,m,w);
+        add(P.st,m,w);if(m.tiros&&m.tiros[id])P.st.vas+=+m.tiros[id]||0;if(m.t==='1v1')add(P.s1,m,w);if(m.t==='otro')add(P.s3,m,w);
         if(m.t==='2v2'){add(P.s2,m,w);const o=side.find(x=>x!==id);const c=P.comp[o]||(P.comp[o]={pj:0,pg:0});c.pj++;if(w)c.pg++}}
       if(m.t==='2v2')add(pair(side).st,m,w);
     }});
@@ -364,7 +364,7 @@ function build(){
 
 const SORTS=[['pts','Más puntos'],['alfa','Orden alfabético'],['pj','Más partidos jugados'],['pg','Más partidos ganados'],['pp','Más partidos perdidos'],['dif','Mejor diferencia de vasos'],['pmax','Mayor efectividad'],['pmin','Menor efectividad']];
 function sorter(mode,nameOf){return(a,b)=>{const A=a.st,B=b.st;
-  if(mode==='pts'||mode==='pg')return B.pg-A.pg||B.dif-A.dif||A.pj-B.pj;if(mode==='pj')return B.pj-A.pj||B.pg-A.pg||B.dif-A.dif;if(mode==='pp')return B.pp-A.pp||A.dif-B.dif;
+  if(mode==='pts'||mode==='pg')return B.pg-A.pg||B.dif-A.dif||B.vas-A.vas||A.pj-B.pj;if(mode==='pj')return B.pj-A.pj||B.pg-A.pg||B.dif-A.dif;if(mode==='pp')return B.pp-A.pp||A.dif-B.dif;
   if(mode==='dif')return B.dif-A.dif||B.pg-A.pg;if(mode==='pmax')return B.ok-A.ok||B.pct-A.pct||B.dif-A.dif;if(mode==='pmin')return B.ok-A.ok||A.pct-B.pct||A.dif-B.dif;
   return nameOf(a).localeCompare(nameOf(b),'es')}}
 const racha=s=>s.racha>=3?`<div class="fire">${FL} Lleva ${s.racha} partidos seguidos ganando</div>`:'';
