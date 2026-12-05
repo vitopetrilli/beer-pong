@@ -1,0 +1,372 @@
+{
+ "torneo": "Torneo de Verano",
+ "ejemplo": false,
+ "finalizado": null,
+ "jugadores": [
+  {
+   "id": "tomas",
+   "nombre": "Huevo",
+   "alias": [
+    "Tomás"
+   ]
+  },
+  {
+   "id": "vito",
+   "nombre": "Tano",
+   "alias": [
+    "Vito"
+   ]
+  },
+  {
+   "id": "ini",
+   "nombre": "Ini",
+   "alias": [
+    "Pasos"
+   ]
+  },
+  {
+   "id": "doman",
+   "nombre": "Doman",
+   "alias": [
+    "Domínguez",
+    "Dominici"
+   ]
+  },
+  {
+   "id": "frigo",
+   "nombre": "Frigo",
+   "alias": []
+  },
+  {
+   "id": "baque",
+   "nombre": "Baqué",
+   "alias": []
+  },
+  {
+   "id": "lucho",
+   "nombre": "Lucho",
+   "alias": []
+  },
+  {
+   "id": "jero",
+   "nombre": "Jero",
+   "alias": []
+  },
+  {
+   "id": "vico",
+   "nombre": "Vico",
+   "alias": []
+  },
+  {
+   "id": "alva",
+   "nombre": "Alva",
+   "alias": []
+  }
+ ],
+ "parejas": [
+  {
+   "j": [
+    "vito",
+    "tomas"
+   ],
+   "nombre": "Los Altos"
+  },
+  {
+   "j": [
+    "doman",
+    "ini"
+   ],
+   "nombre": "Tetones"
+  }
+ ],
+ "fechas": [
+  {
+   "fecha": "2026-12-05",
+   "partidos": [
+    {
+     "g": [
+      "doman",
+      "ini"
+     ],
+     "p": [
+      "vito",
+      "tomas"
+     ],
+     "v": 2
+    },
+    {
+     "g": [
+      "doman",
+      "ini"
+     ],
+     "p": [
+      "frigo",
+      "baque"
+     ],
+     "v": 2
+    },
+    {
+     "g": [
+      "lucho",
+      "jero"
+     ],
+     "p": [
+      "doman",
+      "ini"
+     ],
+     "v": 1
+    },
+    {
+     "g": [
+      "vico",
+      "alva"
+     ],
+     "p": [
+      "lucho",
+      "jero"
+     ],
+     "v": 3
+    },
+    {
+     "g": [
+      "vico",
+      "alva"
+     ],
+     "p": [
+      "vito",
+      "tomas"
+     ],
+     "v": 2
+    },
+    {
+     "g": [
+      "frigo",
+      "baque"
+     ],
+     "p": [
+      "vico",
+      "alva"
+     ],
+     "v": 6
+    },
+    {
+     "g": [
+      "doman",
+      "ini"
+     ],
+     "p": [
+      "frigo",
+      "baque"
+     ],
+     "v": 1
+    },
+    {
+     "g": [
+      "doman",
+      "ini"
+     ],
+     "p": [
+      "lucho",
+      "jero"
+     ],
+     "v": 1,
+     "nota": "4 réplicas"
+    },
+    {
+     "g": [
+      "doman",
+      "ini"
+     ],
+     "p": [
+      "vico",
+      "alva"
+     ],
+     "v": 2
+    },
+    {
+     "g": [
+      "vito",
+      "tomas"
+     ],
+     "p": [
+      "doman",
+      "ini"
+     ],
+     "v": 1
+    },
+    {
+     "g": [
+      "frigo",
+      "baque"
+     ],
+     "p": [
+      "vito",
+      "tomas"
+     ],
+     "v": 3
+    },
+    {
+     "g": [
+      "frigo",
+      "baque"
+     ],
+     "p": [
+      "lucho",
+      "jero"
+     ],
+     "v": 2
+    },
+    {
+     "g": [
+      "frigo",
+      "baque"
+     ],
+     "p": [
+      "vico",
+      "alva"
+     ],
+     "v": 1
+    },
+    {
+     "g": [
+      "frigo",
+      "baque"
+     ],
+     "p": [
+      "doman",
+      "ini"
+     ],
+     "v": 2
+    },
+    {
+     "g": [
+      "frigo",
+      "baque"
+     ],
+     "p": [
+      "lucho",
+      "jero"
+     ],
+     "v": 1
+    },
+    {
+     "g": [
+      "vito",
+      "tomas"
+     ],
+     "p": [
+      "frigo",
+      "baque"
+     ],
+     "v": 2
+    },
+    {
+     "g": [
+      "doman",
+      "ini"
+     ],
+     "p": [
+      "vito",
+      "tomas"
+     ],
+     "v": 1
+    },
+    {
+     "g": [
+      "doman",
+      "ini"
+     ],
+     "p": [
+      "vico",
+      "alva"
+     ],
+     "v": 3
+    },
+    {
+     "g": [
+      "lucho",
+      "jero"
+     ],
+     "p": [
+      "doman",
+      "ini"
+     ],
+     "v": 1
+    },
+    {
+     "g": [
+      "lucho",
+      "jero"
+     ],
+     "p": [
+      "frigo",
+      "baque"
+     ],
+     "v": 1,
+     "nota": "5 réplicas"
+    },
+    {
+     "g": [
+      "vito",
+      "tomas"
+     ],
+     "p": [
+      "lucho",
+      "jero"
+     ],
+     "v": 2
+    },
+    {
+     "g": [
+      "vico",
+      "alva"
+     ],
+     "p": [
+      "vito",
+      "tomas"
+     ],
+     "v": 3
+    },
+    {
+     "g": [
+      "vico",
+      "alva"
+     ],
+     "p": [
+      "doman",
+      "ini"
+     ],
+     "v": 2
+    },
+    {
+     "g": [
+      "frigo",
+      "baque"
+     ],
+     "p": [
+      "vico",
+      "alva"
+     ],
+     "v": 2
+    }
+   ],
+   "sede": "Estadio de Ini"
+  }
+ ],
+ "objetivos": [
+  {
+   "autor": "vito",
+   "pareja": [
+    "vito",
+    "tomas"
+   ],
+   "puesto": "2026-12-04",
+   "texto": "Que Los Altos terminen en el top 3 de efectividad cuando termine la temporada",
+   "regla": {
+    "tipo": "top",
+    "n": 3,
+    "por": "efectividad"
+   }
+  }
+ ]
+}
