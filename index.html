@@ -50,7 +50,7 @@ button,select,input,textarea{font:inherit;color:inherit}
 <style>
 .tabs{position:sticky;top:0;z-index:5;display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);background:rgba(18,11,9,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);scrollbar-width:none}
 .tabs a{flex:none;padding:0 16px;border-radius:999px;color:var(--mute);text-decoration:none;font-weight:700;min-height:44px;display:flex;align-items:center}
-.tabs a[aria-current=page]{background:var(--red);color:#fff}
+.tabs a[aria-current=page]{background:var(--red);color:#fff}.tabs a[hidden]{display:none}
 main{max-width:1240px;margin:auto;padding:18px max(5vw,16px) 64px}
 .view{display:none}.view.on{display:block}
 .view>h2{font-size:clamp(30px,5vw,44px);margin:6px 0 4px}
@@ -490,7 +490,7 @@ async function openSummary(f){const {L,T,fig,mx,ev}=summaryData(f);
   try{await document.fonts.load('64px Anton');await document.fonts.load('700 30px Barlow')}catch(_){}
   const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d');
   const g=x.createLinearGradient(0,0,0,1350);g.addColorStop(0,'#2a110d');g.addColorStop(1,'#120b09');x.fillStyle=g;x.fillRect(0,0,1080,1350);
-  x.fillStyle='#e3262f';for(const [cx,cy] of [[860,120],[920,120],[980,120],[890,170],[950,170],[920,220]]){x.beginPath();x.moveTo(cx-26,cy-24);x.lineTo(cx+26,cy-24);x.lineTo(cx+19,cy+30);x.lineTo(cx-19,cy+30);x.fill()}
+  for(const [cx,cy] of [[920,90],[888,150],[952,150],[856,210],[920,210],[984,210]]){x.fillStyle='#e3262f';x.beginPath();x.moveTo(cx-26,cy-24);x.lineTo(cx+26,cy-24);x.lineTo(cx+19,cy+30);x.lineTo(cx-19,cy+30);x.fill();x.fillStyle='#f1e4da';x.beginPath();x.ellipse(cx,cy-24,26,7,0,0,7);x.fill();x.fillStyle='#f5b02a';x.beginPath();x.ellipse(cx,cy-23,21,4.5,0,0,7);x.fill()}
   const tx=(t,X,Y,font,col,al)=>{x.font=font;x.fillStyle=col;x.textAlign=al||'left';x.fillText(t,X,Y)};
   const fit=(t,w,font)=>{x.font=font;let s=String(t);while(x.measureText(s).width>w&&s.length>3)s=s.slice(0,-2)+'…';return s};
   tx('BEER PONG',70,140,'84px Anton','#fff4dc');tx('Torneo de Verano',72,190,'36px Anton','#f5b02a');
