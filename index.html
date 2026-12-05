@@ -188,6 +188,27 @@ h4{margin:22px 0 6px;font-size:13px;color:var(--mute);font-weight:600}
 .arow{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
 .mini{min-height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--card2);cursor:pointer;font-weight:600;white-space:nowrap}
 .mini.danger[data-armed]{background:var(--red);color:#fff;border-color:var(--red)}
+.aw{max-width:560px;margin:auto;display:flex;flex-direction:column;gap:14px}
+.ah{font-family:Anton,Impact,sans-serif;font-size:22px;color:var(--foam);font-weight:400}
+.ah2{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:clamp(34px,8vw,44px);line-height:1;color:var(--foam);margin:0}
+.astep{display:flex;flex-direction:column;gap:12px}.astep[hidden]{display:none}
+.astep label{font-weight:700;font-size:17px;margin-top:6px}
+.big{min-height:88px;border:0;border-radius:22px;background:var(--red);color:#fff;font-family:Anton,Impact,sans-serif;font-size:32px;display:flex;align-items:center;justify-content:center;gap:12px;cursor:pointer;width:100%}
+.big:disabled{opacity:.6}
+.cont{display:flex;justify-content:space-between;align-items:center;min-height:64px;padding:0 18px;border-radius:18px;background:var(--card2);border:1px solid var(--line);cursor:pointer;text-align:left;font-size:26px;color:var(--amber)}
+.cont small{display:block;font-size:13px;color:var(--mute)}.cont b{display:block;font-size:18px;color:var(--ink)}
+.mas{margin-top:20px;display:flex;flex-direction:column;gap:8px}.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.g4 .mini{min-height:48px}
+@media(max-width:420px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.back{align-self:flex-start;min-height:44px;border:0;background:none;color:var(--mute);font-weight:700;font-size:16px;cursor:pointer;padding:0}
+.in.xl{min-height:64px;font-size:22px;font-weight:700;border-radius:16px}
+.mcard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px 12px}
+.side{display:flex;flex-direction:column;gap:8px}.sl{font-size:14px;font-weight:700;color:var(--mute)}.sl2{font-size:13px;color:var(--mute)}
+.sel{min-height:58px;font-size:18px;font-weight:700;border-radius:14px}
+.np{display:flex;flex-direction:column;gap:6px}.np[hidden]{display:none}
+.cup{height:110px;width:100%;box-sizing:border-box;border-radius:18px;border:3px solid var(--line);background:var(--card2);color:var(--foam);text-align:center;font-family:Anton,Impact,sans-serif;font-size:64px;-moz-appearance:textfield}
+.cup::-webkit-outer-spin-button,.cup::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}.cup:focus{border-color:var(--amber);outline:none}
+.extra summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:40px;display:flex;align-items:center}
+.extra label{font-size:14px}
 .evs{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));margin-top:12px}
 .ev{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:16px;padding:14px 16px}
 .ev.paliza{border-left-color:var(--red)}.ev.epico{border-left-color:#c58cff}.ev.racha{border-left-color:#ff9a3c}.ev.invicto{border-left-color:#4caf50}
@@ -212,44 +233,64 @@ h4{margin:22px 0 6px;font-size:13px;color:var(--mute);font-weight:600}
   <div class="feed" id="feed"></div>
 </section>
 <section class="view" id="v-admin">
-  <h2>Admin</h2>
-  <div class="row"><span class="mute" id="admWho"></span><button class="mini" id="admOut">Cerrar sesión</button></div>
-  <div class="adm">
-    <div class="box">
-      <h3>Cargar partido</h3>
-      <div class="row"><select class="in" id="aF" aria-label="Fecha" style="flex:1 1 200px"></select><button class="btn ghost" id="aNFb">Nueva fecha</button></div>
-      <div id="aNF" hidden><label for="aNFd">Día</label><input class="in" type="date" id="aNFd"><label for="aNFs">Sede</label><input class="in" id="aNFs" list="dlSede" placeholder="Ej.: Estadio de Ini"><datalist id="dlSede"></datalist><div class="row" style="margin-top:10px"><button class="btn" id="aNFok">Crear fecha</button></div></div>
-      <div class="teams" style="margin-top:12px">
-        <div class="team"><b>Equipo 1</b><select class="in" id="qA" aria-label="Pareja rápida equipo 1" style="margin-top:6px"></select><div class="picks" id="pA"></div><label>Vasos que le quedaron</label><div class="cups" id="vA"></div></div>
-        <div class="team"><b>Equipo 2</b><select class="in" id="qB" aria-label="Pareja rápida equipo 2" style="margin-top:6px"></select><div class="picks" id="pB"></div><label>Vasos que le quedaron</label><div class="cups" id="vB"></div></div>
-      </div>
-      <div class="row"><div style="flex:1 1 120px"><label for="aR">Réplicas</label><input class="in" type="number" id="aR" min="0" max="50" value="0"></div><div style="flex:3 1 200px"><label for="aN">Nota (opcional)</label><input class="in" id="aN" maxlength="80"></div></div>
-      <div class="row" style="margin-top:12px"><button class="btn" id="aSave">Guardar partido</button></div>
-      <div class="msg" id="aMsg"></div>
-      <h4>Partidos de esta fecha</h4><div id="aList"></div>
+  <div class="aw">
+  <div class="row" style="justify-content:space-between"><b class="ah">Beer Pong · Admin</b><span class="row" style="gap:8px"><span class="mute" id="admWho" style="font-size:13px"></span><button class="mini" id="admOut">Cerrar sesión</button></span></div>
+
+  <div id="aHome" class="astep">
+    <button class="big" id="goNueva"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nueva fecha</button>
+    <p class="mute" style="text-align:center;margin:0">Te pide el día y el lugar, y arrancás a cargar.</p>
+    <button class="cont" id="goSeguir" hidden><span><small>Seguir cargando</small><b id="segTxt"></b></span><span aria-hidden="true">›</span></button>
+    <div class="mas"><span class="mute" style="font-size:13px">Más opciones</span>
+      <div class="g4"><button class="mini" data-mas="jug">Jugadores</button><button class="mini" data-mas="par">Parejas</button><button class="mini" data-mas="obj">Objetivos</button><button class="mini" data-mas="fec">Fechas</button></div></div>
+  </div>
+
+  <div id="aNueva" class="astep" hidden>
+    <button class="back" data-go="home">‹ Volver</button>
+    <h2 class="ah2">Nueva fecha</h2>
+    <label for="nfD">¿Qué día?</label><input class="in xl" type="date" id="nfD">
+    <label for="nfL">¿Dónde?</label><input class="in xl" id="nfL" maxlength="40" placeholder="Ej.: Búnker">
+    <div class="picks" id="nfChips"></div>
+    <button class="big" id="nfOk" style="margin-top:18px">Empezar fecha</button>
+    <div class="msg" id="nfM"></div>
+  </div>
+
+  <div id="aCargar" class="astep" hidden>
+    <div class="row" style="justify-content:space-between;align-items:flex-end"><div><span class="mute" id="cfTxt" style="font-weight:600"></span><h2 class="ah2" id="cfN">Partido 1</h2></div><button class="mini" data-go="home">Salir</button></div>
+    <div class="mcard">
+      <div class="side" data-side="A"><span class="sl">Equipo 1</span><select class="in sel" data-pick="A" aria-label="Pareja del equipo 1"></select>
+        <div class="np" data-np="A" hidden><select class="in" data-np1="A" aria-label="Jugador 1"></select><select class="in" data-np2="A" aria-label="Jugador 2"></select></div>
+        <span class="sl2">Vasos que le quedaron</span><input class="cup" type="number" inputmode="numeric" min="0" max="6" data-cup="A" aria-label="Vasos del equipo 1"></div>
+      <div class="side" data-side="B"><span class="sl">Equipo 2</span><select class="in sel" data-pick="B" aria-label="Pareja del equipo 2"></select>
+        <div class="np" data-np="B" hidden><select class="in" data-np1="B" aria-label="Jugador 1"></select><select class="in" data-np2="B" aria-label="Jugador 2"></select></div>
+        <span class="sl2">Vasos que le quedaron</span><input class="cup" type="number" inputmode="numeric" min="0" max="6" data-cup="B" aria-label="Vasos del equipo 2"></div>
     </div>
-    <div class="box">
-      <h3>Nuevo jugador</h3>
+    <details class="extra"><summary>Réplicas o nota (opcional)</summary><div class="row"><div style="flex:1 1 110px"><label for="cR">Réplicas</label><input class="in" type="number" inputmode="numeric" id="cR" min="0" max="50" value="0"></div><div style="flex:3 1 180px"><label for="cN">Nota</label><input class="in" id="cN" maxlength="80"></div></div></details>
+    <button class="big" id="cSave">Guardar partido</button>
+    <div class="msg" id="cM" style="text-align:center"></div>
+    <span class="mute" style="font-size:13px;font-weight:700">Ya cargados</span><div id="cList"></div>
+  </div>
+
+  <div id="aMas" class="astep" hidden>
+    <button class="back" data-go="home">‹ Volver</button>
+    <div id="mJug" class="box" hidden><h3>Nuevo jugador</h3>
       <label for="nJn">Nombre principal</label><input class="in" id="nJn" maxlength="30">
       <label for="nJa">Apodos (separados por coma)</label><input class="in" id="nJa" maxlength="120">
-      <div class="row" style="margin-top:10px"><button class="btn" id="nJok">Agregar jugador</button></div><div class="msg" id="nJm"></div>
-      <h3 style="margin-top:18px">Pareja / nombre de pareja</h3>
+      <div class="row" style="margin-top:10px"><button class="btn" id="nJok">Agregar jugador</button></div><div class="msg" id="nJm"></div></div>
+    <div id="mPar" class="box" hidden><h3>Pareja / nombre de pareja</h3>
       <div class="row"><select class="in" id="nP1" aria-label="Jugador 1" style="flex:1 1 140px"></select><select class="in" id="nP2" aria-label="Jugador 2" style="flex:1 1 140px"></select></div>
       <label for="nPn">Nombre de la pareja (opcional)</label><input class="in" id="nPn" maxlength="40">
-      <div class="row" style="margin-top:10px"><button class="btn" id="nPok">Guardar pareja</button></div><div class="msg" id="nPm"></div>
-      <h3 style="margin-top:18px">Torneo</h3>
-      <p class="mute" id="tEst"></p><button class="mini danger" id="tFin"></button>
-    </div>
-    <div class="box">
-      <h3>Objetivos</h3>
+      <div class="row" style="margin-top:10px"><button class="btn" id="nPok">Guardar pareja</button></div><div class="msg" id="nPm"></div></div>
+    <div id="mObj" class="box" hidden><h3>Objetivos</h3>
       <label for="oA">Lo pone</label><select class="in" id="oA"></select>
       <label for="oS">Para</label><select class="in" id="oS"></select>
       <label for="oT">Objetivo</label><input class="in" id="oT" maxlength="160" placeholder="Ej.: Ganar 5 partidos seguidos">
       <label for="oK">Cómo se controla</label><select class="in" id="oK"><option value="manual">Lo marco yo a mano</option><option value="racha">Ganar N seguidos</option><option value="ganados">Ganar N partidos</option><option value="palizas">Dar N palizas 6-0</option><option value="top">Terminar top N (ganados)</option><option value="topef">Terminar top N (efectividad)</option></select>
       <label for="oN">N</label><input class="in" type="number" id="oN" min="1" max="100" value="3">
       <div class="row" style="margin-top:10px"><button class="btn" id="oOk">Agregar objetivo</button></div><div class="msg" id="oM"></div>
-      <h4>Objetivos cargados</h4><div id="oList"></div>
-    </div>
+      <h4>Objetivos cargados</h4><div id="oList"></div></div>
+    <div id="mFec" class="box" hidden><h3>Fechas</h3><div id="fList"></div><div class="msg" id="fM"></div>
+      <h3 style="margin-top:18px">Torneo</h3><p class="mute" id="tEst"></p><button class="mini danger" id="tFin"></button></div>
+  </div>
   </div>
 </section>
 <p class="mute" id="upd" style="font-size:13px;margin-top:40px"></p><p style="font-size:13px"><button class="mini" id="admIn">Entrar como admin</button></p>
@@ -545,56 +586,73 @@ function wire(){
 // ---------- Admin ----------
 const sel=(arr,ph)=>(ph?`<option value="">${esc(ph)}</option>`:'')+arr.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('');
 const pls=()=>Object.values(PL).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
-const msg=(id,t,bad)=>{const e=$(id);e.textContent=t;e.classList.toggle('err',!!bad);if(!bad)setTimeout(()=>{if(e.textContent===t)e.textContent=''},4000)};
+const msg=(id,t,bad)=>{const e=$(id);if(!e)return;e.textContent=t;e.classList.toggle('err',!!bad);if(!bad)setTimeout(()=>{if(e.textContent===t)e.textContent=''},4000)};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const T={A:{ids:[],v:null},B:{ids:[],v:null}};let gN=0;
-function rTeams(){for(const s of ['A','B']){const o=s==='A'?'B':'A';
-  $('#p'+s).innerHTML=pls().map(p=>`<button class="pick" data-s="${s}" data-id="${esc(p.id)}" aria-pressed="${T[s].ids.includes(p.id)}" ${T[o].ids.includes(p.id)?'disabled':''}>${esc(p.nombre)}</button>`).join('')+
-    T[s].ids.filter(isG).map(g=>`<button class="pick" data-s="${s}" data-id="${g}" aria-pressed="true">Invitado ×</button>`).join('')+`<button class="pick" data-s="${s}" data-id="+inv">+ Invitado</button>`;
-  $('#v'+s).innerHTML=[0,1,2,3,4,5,6].map(n=>`<button class="pick" data-s="${s}" data-v="${n}" aria-pressed="${T[s].v===n}">${n}</button>`).join('')}}
-function rAdm(){const fs=[...D.fechas].map(f=>f.fecha).sort().reverse();const cur=$('#aF').value;
-  $('#aF').innerHTML=fs.length?sel(fs.map(f=>[f,'Fecha '+fd(f)+(fsede(f)?' · '+fsede(f):'')])):'<option value="">Creá una fecha primero</option>';if(cur&&fs.includes(cur))$('#aF').value=cur;
-  $('#dlSede').innerHTML=[...new Set(D.fechas.map(f=>f.sede).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('');
-  const pq=sel(Object.values(PA).sort((a,b)=>pName(a.k).localeCompare(pName(b.k),'es')).map(p=>[p.k,pName(p.k)+(p.nombre?' ('+pPlayers(p.k)+')':'')]),'Pareja rápida…');$('#qA').innerHTML=pq;$('#qB').innerHTML=pq;
-  rTeams();const L=M.filter(m=>m.fecha===$('#aF').value).reverse();
-  $('#aList').innerHTML=L.length?L.map(m=>`<div class="arow"><span>#${m.n} · <b>${esc(sname(m.g))}</b> ${m.v}-0 ${esc(sname(m.p))}${m.replicas?' · '+m.replicas+' rép.':''}</span><button class="mini danger" data-delp="${m.id}">Borrar</button></div>`).join(''):'<p class="mute">Todavía no hay partidos en esta fecha.</p>';
-  const ps=sel(pls().map(p=>[p.id,p.nombre]),'Elegí jugador');$('#nP1').innerHTML=ps;$('#nP2').innerHTML=ps;
-  $('#oA').innerHTML=sel(pls().map(p=>[p.id,p.nombre]),'Elegí quién');
-  $('#oS').innerHTML=sel([...pls().map(p=>['j:'+p.id,p.nombre]),...Object.values(PA).map(p=>['p:'+p.k,'Pareja: '+pName(p.k)])],'Elegí jugador o pareja');
-  $('#oList').innerHTML=(D.objetivos||[]).map(o=>{const g=gEval(o);return `<div class="arow"><span><b>${esc(g.who)}</b>: ${esc(o.texto)} <span class="mute">(${g.st==='ok'?'logrado':g.st==='ko'?'no logrado':'en juego'})</span></span><span class="row" style="gap:4px">${o.regla?'':`<button class="mini" data-ost="${o.id}" data-v="logrado">✓</button><button class="mini" data-ost="${o.id}" data-v="no logrado">✗</button>`}<button class="mini danger" data-delo="${o.id}">Borrar</button></span></div>`}).join('')||'<p class="mute">Sin objetivos.</p>';
-  $('#tEst').textContent=D.finalizado?'El torneo terminó el '+fd(D.finalizado)+'.':'El torneo está en juego.';$('#tFin').textContent=D.finalizado?'Reabrir torneo':'Terminar torneo';delete $('#tFin').dataset.armed}
+const ADM={view:'home',fecha:null,mas:null,sede:''};
+const lastFecha=()=>[...D.fechas].map(f=>f.fecha).sort().at(-1)||null;
+function showA(v){ADM.view=v;for(const [id,k] of [['#aHome','home'],['#aNueva','nueva'],['#aCargar','cargar'],['#aMas','mas']])$(id).hidden=k!==v;rAdm();window.scrollTo({top:0})}
+const sideEl=s=>document.querySelector(`.side[data-side="${s}"]`);
+function sidePlayers(s){const v=sideEl(s).querySelector('[data-pick]').value;if(v==='+new'){const a=sideEl(s).querySelector('[data-np1]').value,b=sideEl(s).querySelector('[data-np2]').value;return [a,b].filter(x=>x&&x!=='__solo')}return v&&PA[v]?PA[v].j:[]}
+function rPick(){const f=ADM.fecha;const jug=new Set(M.filter(m=>m.fecha===f&&m.t==='2v2').flatMap(m=>[key(m.g),key(m.p)]));
+  for(const s of ['A','B']){const o=s==='A'?'B':'A',ban=sidePlayers(o).filter(x=>!isG(x)),ok=k=>!PA[k].j.some(x=>ban.includes(x));
+    const S=sideEl(s).querySelector('[data-pick]'),cur=S.value,all=Object.values(PA).filter(p=>ok(p.k)).sort((a,b)=>pName(a.k).localeCompare(pName(b.k),'es'));
+    const on=all.filter(p=>jug.has(p.k)),off=all.filter(p=>!jug.has(p.k)),opt=p=>`<option value="${esc(p.k)}">${esc(pName(p.k))}${p.nombre?' ('+esc(pPlayers(p.k))+')':''}</option>`;
+    S.innerHTML='<option value="">Elegí pareja</option>'+(on.length?`<optgroup label="Jugando esta fecha">${on.map(opt).join('')}</optgroup>`:'')+(off.length?`<optgroup label="No jugaron esta fecha">${off.map(opt).join('')}</optgroup>`:'')+'<option value="+new">+ Nueva pareja</option>';
+    S.value=[...S.options].some(x=>x.value===cur)?cur:'';sideEl(s).querySelector('[data-np]').hidden=S.value!=='+new';
+    const n1=sideEl(s).querySelector('[data-np1]'),n2=sideEl(s).querySelector('[data-np2]'),v1=n1.value,v2=n2.value,cand=pls().filter(p=>!ban.includes(p.id));
+    n1.innerHTML=sel([...cand.filter(p=>p.id!==v2).map(p=>[p.id,p.nombre]),['invitado','Invitado']],'Jugador 1');n1.value=[...n1.options].some(x=>x.value===v1)?v1:'';
+    n2.innerHTML=sel([...cand.filter(p=>p.id!==n1.value).map(p=>[p.id,p.nombre]),['invitado','Invitado'],['__solo','Nadie (1 contra 1)']],'Jugador 2');n2.value=[...n2.options].some(x=>x.value===v2)?v2:''}}
+function rAdm(){if(!D)return;const v=ADM.view;
+  if(v==='home'){const lf=lastFecha();$('#goSeguir').hidden=!lf;if(lf)$('#segTxt').textContent='Fecha '+fd(lf)+(fsede(lf)?' · '+fsede(lf):'')}
+  if(v==='nueva')$('#nfChips').innerHTML=[...new Set(D.fechas.map(f=>f.sede).filter(Boolean))].map(x=>`<button class="pick" data-sede="${esc(x)}">${esc(x)}</button>`).join('');
+  if(v==='cargar'){const f=ADM.fecha,L=M.filter(m=>m.fecha===f);$('#cfTxt').textContent='Fecha '+fd(f)+((fsede(f)||ADM.sede)?' · '+(fsede(f)||ADM.sede):'');
+    $('#cfN').textContent='Partido '+(Math.max(0,...L.map(m=>m.n))+1);rPick();
+    $('#cList').innerHTML=L.length?[...L].reverse().map((m,i)=>`<div class="arow"><span><b>#${m.n}</b> ${esc(sname(m.g))} ${m.v}-0 ${esc(sname(m.p))}${m.replicas?' · '+m.replicas+' rép.':''}</span>${i?'':`<button class="mini danger" data-delp="${m.id}">Deshacer</button>`}</div>`).join(''):'<p class="mute">Todavía no hay partidos en esta fecha.</p>'}
+  if(v==='mas'){for(const [id,k] of [['#mJug','jug'],['#mPar','par'],['#mObj','obj'],['#mFec','fec']])$(id).hidden=ADM.mas!==k;
+    const ps=sel(pls().map(p=>[p.id,p.nombre]),'Elegí jugador');const k1=$('#nP1').value,k2=$('#nP2').value;$('#nP1').innerHTML=ps;$('#nP2').innerHTML=ps;$('#nP1').value=k1;$('#nP2').value=k2;
+    const oa=$('#oA').value,os=$('#oS').value;$('#oA').innerHTML=sel(pls().map(p=>[p.id,p.nombre]),'Elegí quién');$('#oA').value=oa;
+    $('#oS').innerHTML=sel([...pls().map(p=>['j:'+p.id,p.nombre]),...Object.values(PA).map(p=>['p:'+p.k,'Pareja: '+pName(p.k)])],'Elegí jugador o pareja');$('#oS').value=os;
+    $('#oList').innerHTML=(D.objetivos||[]).map(o=>{const g=gEval(o);return `<div class="arow"><span><b>${esc(g.who)}</b>: ${esc(o.texto)} <span class="mute">(${g.st==='ok'?'logrado':g.st==='ko'?'no logrado':'en juego'})</span></span><span class="row" style="gap:4px">${o.regla?'':`<button class="mini" data-ost="${o.id}" data-v="logrado">✓</button><button class="mini" data-ost="${o.id}" data-v="no logrado">✗</button>`}<button class="mini danger" data-delo="${o.id}">Borrar</button></span></div>`}).join('')||'<p class="mute">Sin objetivos.</p>';
+    $('#fList').innerHTML=[...D.fechas].sort((a,b)=>a.fecha<b.fecha?1:-1).map(f=>`<div class="arow"><span><b>${fd(f.fecha)}</b>${f.sede?' · '+esc(f.sede):''} · ${f.partidos.length} partidos</span><span class="row" style="gap:4px"><button class="mini" data-cargar="${esc(f.fecha)}">Cargar</button><button class="mini danger" data-delf="${esc(f.fecha)}">Borrar</button></span></div>`).join('')||'<p class="mute">Todavía no hay fechas.</p>';
+    $('#tEst').textContent=D.finalizado?'El torneo terminó el '+fd(D.finalizado)+'.':'El torneo está en juego.';$('#tFin').textContent=D.finalizado?'Reabrir torneo':'Terminar torneo';delete $('#tFin').dataset.armed}}
 async function run(p,id,ok){try{const r=await p;if(r&&r.error)throw r.error;if(ok)msg(id,ok);reload();return true}catch(e){msg(id,'Error: '+(e.message||e),true);return false}}
 function arm(b){if(b.dataset.armed)return true;b.dataset.armed=1;const t=b.textContent;b.textContent='¿Seguro? Tocá de nuevo';setTimeout(()=>{if(b.isConnected&&b.dataset.armed){delete b.dataset.armed;b.textContent=t}},3500);return false}
-function setAdm(session){isAdm=!!session;$('#tabAdm').hidden=!isAdm;$('#admIn').textContent=isAdm?'Ir al panel de admin':'Entrar como admin';$('#admWho').textContent=isAdm?'Sesión: '+(session.user.email||''):'';
+function setAdm(session){isAdm=!!session;$('#tabAdm').hidden=!isAdm;$('#admIn').textContent=isAdm?'Ir al panel de admin':'Entrar como admin';$('#admWho').textContent=isAdm?(session.user.email||''):'';
   document.querySelectorAll('[data-delpost]').forEach(b=>b.hidden=!isAdm);if(isAdm&&D)rAdm();if(!isAdm&&location.hash==='#admin')location.hash='#fechas'}
+function goCargar(f,sede){ADM.fecha=f;ADM.sede=sede||'';['A','B'].forEach(s=>{sideEl(s).querySelector('[data-pick]').value='';sideEl(s).querySelector('[data-cup]').value=''});showA('cargar')}
 function wireAdm(){if(!sb)return;
   $('#admIn').addEventListener('click',()=>{if(isAdm){location.hash='#admin';return}
-    open(`<div class="phead"><h2 id="shT">Entrar como admin</h2><button class="x" data-close aria-label="Cerrar">×</button></div><form id="lf" class="adm" style="display:block"><label for="le">Mail</label><input class="in" id="le" type="email" autocomplete="username" required><label for="lp">Contraseña</label><input class="in" id="lp" type="password" autocomplete="current-password" required><div class="row" style="margin-top:12px"><button class="btn">Entrar</button></div><div class="msg" id="lm"></div></form>`);
-    $('#lf').addEventListener('submit',async e=>{e.preventDefault();const r=await sb.auth.signInWithPassword({email:$('#le').value.trim(),password:$('#lp').value});if(r.error){msg('#lm','No pude entrar: revisá mail y contraseña.',true);return}close();location.hash='#admin'})});
+    open(`<div class="phead"><h2 id="shT">Entrar como admin</h2><button class="x" data-close aria-label="Cerrar">×</button></div><form id="lf" style="display:flex;flex-direction:column;gap:6px"><label for="le">Mail</label><input class="in" id="le" type="email" autocomplete="username" required><label for="lp">Contraseña</label><input class="in" id="lp" type="password" autocomplete="current-password" required><div class="row" style="margin-top:12px"><button class="btn">Entrar</button></div><div class="msg" id="lm"></div></form>`);
+    $('#lf').addEventListener('submit',async e=>{e.preventDefault();const r=await sb.auth.signInWithPassword({email:$('#le').value.trim(),password:$('#lp').value});if(r.error){msg('#lm','No pude entrar: revisá mail y contraseña.',true);return}close();location.hash='#admin';showA('home')})});
   $('#admOut').addEventListener('click',()=>sb.auth.signOut());
   sb.auth.getSession().then(r=>setAdm(r.data.session));sb.auth.onAuthStateChange((_e,s)=>setAdm(s));
-  $('#aF').addEventListener('change',rAdm);
-  $('#aNFb').addEventListener('click',()=>{$('#aNF').hidden=!$('#aNF').hidden;$('#aNFd').value=today()});
-  $('#aNFok').addEventListener('click',async()=>{const f=$('#aNFd').value;if(!f)return msg('#aMsg','Elegí el día.',true);if(D.fechas.some(x=>x.fecha===f))return msg('#aMsg','Esa fecha ya existe.',true);
-    if(await run(sb.from('fechas').insert({fecha:f,sede:$('#aNFs').value.trim()||null}),'#aMsg','Fecha '+fd(f)+' creada.')){$('#aNF').hidden=true;setTimeout(()=>{$('#aF').value=f;rAdm()},900)}});
-  for(const s of ['A','B'])$('#q'+s).addEventListener('change',e=>{const k=e.target.value;if(!k)return;const o=s==='A'?'B':'A';const ids=PA[k].j;if(ids.some(i=>T[o].ids.includes(i))){msg('#aMsg','Esa pareja comparte jugador con el otro equipo.',true)}else T[s].ids=[...ids];e.target.value='';rTeams()});
+  $('#goNueva').addEventListener('click',()=>{$('#nfD').value=today();$('#nfL').value='';showA('nueva');$('#nfL').focus()});
+  $('#goSeguir').addEventListener('click',()=>{const lf=lastFecha();if(lf)goCargar(lf)});
+  $('#nfOk').addEventListener('click',async()=>{const f=$('#nfD').value,l=$('#nfL').value.trim();if(!f)return msg('#nfM','Elegí el día.',true);if(!l)return msg('#nfM','Poné dónde se juega.',true);
+    if(D.fechas.some(x=>x.fecha===f)){goCargar(f,l);msg('#cM','Esa fecha ya existía: seguís cargando ahí.');return}
+    $('#nfOk').disabled=true;const ok=await run(sb.from('fechas').insert({fecha:f,sede:l}),'#nfM');$('#nfOk').disabled=false;if(ok)goCargar(f,l)});
+  document.querySelector('#v-admin').addEventListener('change',e=>{if(e.target.matches('[data-pick],[data-np1],[data-np2]'))rPick()});
+  $('#cSave').addEventListener('click',async()=>{const f=ADM.fecha;const A=sidePlayers('A'),B=sidePlayers('B');
+    const va=$('[data-cup="A"]').value,vb=$('[data-cup="B"]').value;
+    if(!A.length||!B.length)return msg('#cM','Elegí las dos parejas.',true);
+    for(const s of ['A','B'])if(sideEl(s).querySelector('[data-pick]').value==='+new'&&!sideEl(s).querySelector('[data-np2]').value)return msg('#cM','Completá los jugadores de la pareja nueva.',true);
+    if(va===''||vb==='')return msg('#cM','Poné los vasos de los dos equipos.',true);
+    const a=+va,b=+vb;if(![a,b].every(n=>Number.isInteger(n)&&n>=0&&n<=6))return msg('#cM','Los vasos van de 0 a 6.',true);
+    if((a===0)===(b===0))return msg('#cM','Un equipo queda en 0 y el otro con 1 a 6.',true);
+    let gi=0;const fix=ids=>ids.map(x=>isG(x)?'invitado'+(gi++||''):x);const g=fix(a>0?A:B),p=fix(a>0?B:A),v=Math.max(a,b);
+    const n=Math.max(0,...M.filter(m=>m.fecha===f).map(m=>m.n))+1;
+    $('#cSave').disabled=true;const ok=await run(sb.from('partidos').insert({fecha:f,n,g,p,v,replicas:+$('#cR').value||0,nota:$('#cN').value.trim()||null}),'#cM','✓ Partido '+n+' guardado: '+sname(g)+' '+v+'-0 '+sname(p));
+    $('#cSave').disabled=false;if(ok){['A','B'].forEach(s=>{sideEl(s).querySelector('[data-pick]').value='';sideEl(s).querySelector('[data-cup]').value='';sideEl(s).querySelector('[data-np1]').value='';sideEl(s).querySelector('[data-np2]').value=''});$('#cR').value=0;$('#cN').value='';$('.extra').open=false;rPick()}});
   document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!isAdm)return;
-    if(b.dataset.s&&b.dataset.id){const t=T[b.dataset.s],id=b.dataset.id;if(id==='+inv')t.ids.push('invitado'+(++gN));else t.ids=t.ids.includes(id)?t.ids.filter(x=>x!==id):[...t.ids,id];rTeams()}
-    else if(b.dataset.s&&b.dataset.v){T[b.dataset.s].v=+b.dataset.v;rTeams()}
-    else if(b.dataset.delp){if(arm(b))run(sb.from('partidos').delete().eq('id',+b.dataset.delp),'#aMsg','Partido borrado.')}
+    if(b.dataset.go)showA(b.dataset.go);
+    else if(b.dataset.mas){ADM.mas=b.dataset.mas;showA('mas')}
+    else if(b.dataset.sede){$('#nfL').value=b.dataset.sede}
+    else if(b.dataset.cargar)goCargar(b.dataset.cargar);
+    else if(b.dataset.delf){if(arm(b))run(sb.from('fechas').delete().eq('fecha',b.dataset.delf),'#fM','Fecha borrada.')}
+    else if(b.dataset.delp){if(arm(b))run(sb.from('partidos').delete().eq('id',+b.dataset.delp),'#cM','Partido deshecho.')}
     else if(b.dataset.delo){if(arm(b))run(sb.from('objetivos').delete().eq('id',+b.dataset.delo),'#oM','Objetivo borrado.')}
     else if(b.dataset.ost){run(sb.from('objetivos').update({estado:b.dataset.v,fecha_logro:b.dataset.v==='logrado'?today():null}).eq('id',+b.dataset.ost),'#oM','Objetivo actualizado.')}
     else if(b.dataset.delpost){if(arm(b))run(sb.from('posts').delete().eq('id',+b.dataset.delpost),'#pmsg','Publicación borrada.')}});
-  $('#aSave').addEventListener('click',async()=>{const f=$('#aF').value,A=T.A,B=T.B;
-    if(!f)return msg('#aMsg','Primero creá o elegí la fecha.',true);
-    if(!A.ids.length||!B.ids.length)return msg('#aMsg','Elegí los jugadores de los dos equipos.',true);
-    if(A.v===null||B.v===null)return msg('#aMsg','Marcá los vasos que le quedaron a cada equipo.',true);
-    if((A.v===0)===(B.v===0))return msg('#aMsg','Un equipo tiene que quedar en 0 y el otro con 1 a 6 vasos.',true);
-    const w=A.v>0?A:B,l=A.v>0?B:A;let gi=0;const fix=ids=>ids.map(x=>isG(x)?'invitado'+(gi++||''):x);
-    const n=Math.max(0,...M.filter(m=>m.fecha===f).map(m=>m.n))+1;
-    $('#aSave').disabled=true;
-    const ok=await run(sb.from('partidos').insert({fecha:f,n,g:fix(w.ids),p:fix(l.ids),v:w.v,replicas:+$('#aR').value||0,nota:$('#aN').value.trim()||null}),'#aMsg','Partido #'+n+' guardado: '+sname(w.ids)+' '+w.v+'-0 '+sname(l.ids)+'.');
-    $('#aSave').disabled=false;if(ok){T.A.v=null;T.B.v=null;$('#aR').value=0;$('#aN').value='';rTeams()}});
   $('#nJok').addEventListener('click',()=>{const n=$('#nJn').value.trim();if(!n)return msg('#nJm','Poné el nombre.',true);
     const al=$('#nJa').value.split(',').map(x=>x.trim()).filter(Boolean);const all=[n,...al].map(nz);
     const dup=Object.values(PL).find(p=>[p.nombre,...p.alias].some(x=>all.includes(nz(x))));if(dup)return msg('#nJm','Ya existe: '+dup.nombre+'.',true);
@@ -608,7 +666,7 @@ function wireAdm(){if(!sb)return;
     const regla=k==='manual'?null:k==='topef'?{tipo:'top',n,por:'efectividad'}:{tipo:k,n};
     const row={autor:a||null,texto:t,regla,puesto:today()};if(s.startsWith('j:'))row.jugador=s.slice(2);else row.pareja=s.slice(2).split('+');
     run(sb.from('objetivos').insert(row),'#oM','Objetivo agregado.').then(ok=>{if(ok)$('#oT').value=''})});
-  $('#tFin').addEventListener('click',e=>{if(!arm(e.target))return;run(sb.from('config').upsert({clave:'finalizado',valor:D.finalizado?null:today()}),'#nPm',D.finalizado?'Torneo reabierto.':'Torneo terminado.')});
+  $('#tFin').addEventListener('click',e=>{if(!arm(e.target))return;run(sb.from('config').upsert({clave:'finalizado',valor:D.finalizado?null:today()}),'#fM',D.finalizado?'Torneo reabierto.':'Torneo terminado.')});
 }
 
 // ---------- Publicaciones ----------
