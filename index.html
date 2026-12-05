@@ -193,6 +193,12 @@ h4{margin:22px 0 6px;font-size:13px;color:var(--mute);font-weight:600}
 .ev.paliza{border-left-color:var(--red)}.ev.epico{border-left-color:#c58cff}.ev.racha{border-left-color:#ff9a3c}.ev.invicto{border-left-color:#4caf50}
 .ev .et{font-size:13px;font-weight:700;color:var(--amber)}.ev h3{font-size:22px;margin:4px 0;color:var(--foam)}
 .seg.wrap{display:flex;flex-wrap:wrap}
+.race{position:relative;margin-top:12px}
+.rr{position:absolute;left:0;right:0;top:0;height:46px;display:grid;grid-template-columns:28px minmax(0,1.3fr) minmax(0,1fr) auto;gap:8px;align-items:center;background:var(--card2);border-radius:12px;padding:0 10px;transition:transform .6s cubic-bezier(.2,.8,.2,1),background .3s}
+.rr .rp{font-family:Anton,Impact,sans-serif;color:var(--mute)}.rr .rn{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rr .rb{height:10px;background:var(--bg);border-radius:5px;overflow:hidden}.rr .rb i{display:block;height:100%;background:var(--amber);transition:width .6s}
+.rr .rs{font-size:13px;color:var(--mute)}.rr.w{background:#1f3d1d}.rr.l{background:#3d1515}
+.rpm{min-height:44px;margin-top:10px;padding:8px 12px;background:var(--card2);border-radius:12px;font-size:15px}
 </style>
 <section class="view" id="v-publicaciones">
   <h2>Publicaciones</h2>
@@ -382,8 +388,9 @@ function rF(){const fs=[...D.fechas].sort((a,b)=>a.fecha<b.fecha?1:-1);
     const T=fTable(L);
     const chips=`<div class="chips"><span class="chip">${L.length} partidos</span>${T?`<span class="chip">Mejor pareja: ${esc(T.best.join(" / "))}</span>`:''}${T&&T.worst?`<span class="chip">Peor pareja: ${esc(T.worst.join(" / "))}</span>`:''}${mx?`<span class="chip">Figura: ${esc(lst(fig))} (${mx} G)</span>`:''}${pal?`<span class="chip r">${pal} paliza${pal>1?'s':''}</span>`:''}${EV.filter(e=>e.fecha===f.fecha&&e.tipo!=='paliza').map(e=>`<span class="chip gs">${esc(e.corto)}</span>`).join('')}</div>`;
     const sede=f.sede?' · '+esc(f.sede):'';const body=(T?`<h4>Tabla de la noche</h4>${T.t}`:'')+`<h4>Partidos</h4>`+L.map(m=>mRow(m)).join('');
-    if(!ix)return `<article class="fecha last"><h3>Última fecha · ${fd(f.fecha)}${sede}</h3>${chips}${body}</article>`;
-    return `<details class="fecha"><summary><h3>Fecha ${fd(f.fecha)}${sede}</h3>${chips}<span class="more">Ver tabla y partidos</span></summary>${body}</details>`}).join(''):'<div class="empty">Todavía no se jugó ninguna fecha.</div>'}
+    const lastC=Math.max(0,...f.partidos.map(p=>p.creado?Date.parse(p.creado):0));const live=!ix&&(Date.now()-lastC<3*3600e3||(!L.length&&f.fecha>=today()));const past=!live&&T;const btns=past?`<div class="row" style="margin:10px 0 4px"><button class="btn" data-rp="${esc(f.fecha)}">▶ Ver cómo se dio la fecha</button><button class="btn ghost" data-sum="${esc(f.fecha)}">Resumen para descargar</button></div>`:'';
+    if(!ix)return `<article class="fecha last"><h3>${past?'Última fecha':'Fecha en juego'} · ${fd(f.fecha)}${sede}</h3>${chips}${btns}${body}</article>`;
+    return `<details class="fecha"><summary><h3>Fecha ${fd(f.fecha)}${sede}</h3>${chips}<span class="more">Ver tabla y partidos</span></summary>${btns}${body}</details>`}).join(''):'<div class="empty">Todavía no se jugó ninguna fecha.</div>'}
 
 function rGS_old(){$('#gsOut').innerHTML=`<div class="box slam"><h3>Gran Slam</h3><p class="mute" style="margin:0 0 8px">Ganarle a todas las demás parejas de la fecha, al hilo.</p>${GS.length?GS.map(g=>`<div class="gsr"><b>${esc(pName(g.k))}</b> hizo un Gran Slam <span class="mute">· fecha ${fd(g.fecha)}, partido ${g.n}</span></div>`).join(''):'<p class="mute">Nadie todavía.</p>'}</div>`}
 function rE(){const L=exMode==='j'?Object.values(PL).map(p=>({n:p.nombre,s:p.st})):Object.values(PA).map(p=>({n:pName(p.k),s:p.st}));
@@ -393,7 +400,7 @@ function rE(){const L=exMode==='j'?Object.values(PL).map(p=>({n:p.nombre,s:p.st}
 
 const sheet=$('#sheet');let lastF=null;
 function open(h){lastF=document.activeElement;$('#panel').innerHTML=h;sheet.classList.add('open');$('#panel').scrollTop=0;$('#panel .x').focus()}
-function close(){sheet.classList.remove('open');lastF&&lastF.focus()}
+function close(){if(typeof stopRP==='function')stopRP();RP=null;sheet.classList.remove('open');lastF&&lastF.focus()}
 sheet.addEventListener('click',e=>{if(e.target===sheet||e.target.closest('[data-close]'))close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet.classList.contains('open'))close()});
 
@@ -406,6 +413,7 @@ function fillSel(){const S=SORTS.map(([v,t])=>`<option value="${v}">${t}</option
   $('#djB').innerHTML='<option value="">Contra… (todos)</option>'+js.map(p=>`<option value="${esc(p.id)}">${esc(p.nombre)}</option>`).join('')}
 
 let gF='todos';
+let RP=null;
 function gEval(o){const S=o.pareja?(PA[key(o.pareja)]||{}).st:(PL[o.jugador]||{}).st;const who=o.pareja?(PA[key(o.pareja)]?pName(key(o.pareja)):o.pareja.map(nm).join(' y ')):nm(o.jugador);
   const r=o.regla,R={who,st:'juego',fecha:null,prog:null,det:''};const fin=D.finalizado;
   if(!r){R.st=o.estado==='logrado'?'ok':o.estado==='no logrado'?'ko':'juego';R.fecha=o.fechaLogro||null;return R}
@@ -454,6 +462,54 @@ function rEV(){const c=k=>EV.filter(e=>e.tipo===k).length;
   const L=EV.filter(e=>evF==='todos'||e.tipo===evF);
   $('#evOut').innerHTML=L.length?L.map(e=>`<article class="ev ${e.tipo}"><div class="et">${esc(EVT[e.tipo])}</div><h3>${esc(e.titulo)}</h3><div>${esc(e.det)}</div><div class="meta">${esc(where(e.fecha,e.n))}</div></article>`).join(''):'<div class="empty">Nada por acá todavía.</div>'}
 
+// ---------- Repetición y resumen de fecha ----------
+function fechaPairs(f){const L=M.filter(m=>m.fecha===f);const ks=[];L.forEach(m=>{if(m.t==='2v2')[key(m.g),key(m.p)].forEach(k=>{if(!ks.includes(k))ks.push(k)})});return {L,ks}}
+function snap(L,ks,upto){const S={};ks.forEach(k=>S[k]={k,pts:0,pj:0,dif:0});const done=L.slice(0,upto);
+  for(const m of done){if(m.t!=='2v2')continue;const g=S[key(m.g)],p=S[key(m.p)];g.pts+=3;g.pj++;g.dif+=m.v;p.pj++;p.dif-=m.v}
+  return Object.values(S).sort((a,b)=>b.pts-a.pts||b.dif-a.dif||h2h(done,b.k,a.k)||pName(a.k).localeCompare(pName(b.k),'es'))}
+function openReplay(f){const {L,ks}=fechaPairs(f);if(!ks.length)return;
+  open(`<div class="phead"><div><h2 id="shT">Cómo se dio la fecha</h2><div class="mute">Fecha ${fd(f)}${fsede(f)?' · '+esc(fsede(f)):''}</div></div><button class="x" data-close aria-label="Cerrar">×</button></div>
+  <div class="rpm" id="rpM"></div><div class="race" id="rpR" style="height:${ks.length*52}px">${ks.map(k=>`<div class="rr" data-k="${esc(k)}"><span class="rp"></span><span class="rn">${esc(pName(k))}</span><span class="rb"><i></i></span><span class="rs num"></span></div>`).join('')}</div>
+  <div class="row" style="margin-top:12px"><button class="btn" id="rpP">▶ Play</button><button class="mini" id="rp0">Reiniciar</button><input type="range" id="rpS" min="0" max="${L.length}" value="0" style="flex:1 1 160px" aria-label="Partido"></div>`);
+  RP={f,L,ks,i:0,t:null};drawRP();
+  $('#rpP').addEventListener('click',()=>{if(RP.t){stopRP()}else{if(RP.i>=RP.L.length)RP.i=0;playRP()}});
+  $('#rp0').addEventListener('click',()=>{stopRP();RP.i=0;drawRP()});
+  $('#rpS').addEventListener('input',e=>{stopRP();RP.i=+e.target.value;drawRP()})}
+function playRP(){$('#rpP').textContent='❚❚ Pausa';const step=()=>{if(!RP||!$('#rpR'))return stopRP();RP.i++;drawRP();if(RP.i>=RP.L.length)stopRP()};step();RP.t=setInterval(step,1100)}
+function stopRP(){if(RP&&RP.t){clearInterval(RP.t);RP.t=null}const b=$('#rpP');if(b)b.textContent='▶ Play'}
+function drawRP(){const {L,ks,i}=RP;const S=snap(L,ks,i);const mx=Math.max(3,...S.map(x=>x.pts));const m=L[i-1];
+  const inM=m&&m.t==='2v2'?[key(m.g),key(m.p)]:[];
+  $('#rpM').innerHTML=i?`<b>Partido ${i} de ${L.length}</b> · ${esc(sname(m.g))} ${m.v}-0 ${esc(sname(m.p))}${m.replicas?' · '+m.replicas+' réplicas':''}`:`<b>Arranca la fecha</b> · ${L.length} partidos por delante`;
+  S.forEach((x,pos)=>{const r=[...document.querySelectorAll('.rr')].find(e=>e.dataset.k===x.k);if(!r)return;r.style.transform=`translateY(${pos*52}px)`;
+    r.querySelector('.rp').textContent=pos+1;r.querySelector('.rb i').style.width=(x.pts/mx*100)+'%';r.querySelector('.rs').textContent=x.pts+' pts · '+sg(x.dif);
+    r.classList.toggle('w',!!m&&inM[0]===x.k);r.classList.toggle('l',!!m&&inM[1]===x.k)});
+  const s=$('#rpS');if(s)s.value=i}
+function summaryData(f){const {L}=fechaPairs(f);const T=snap(L,fechaPairs(f).ks,L.length);const W={};L.forEach(m=>m.g.forEach(id=>{if(!isG(id))W[id]=(W[id]||0)+1}));
+  const mx=Math.max(0,...Object.values(W));return {L,T,fig:Object.keys(W).filter(k=>W[k]===mx).map(nm),mx,ev:EV.filter(e=>e.fecha===f)}}
+async function openSummary(f){const {L,T,fig,mx,ev}=summaryData(f);
+  try{await document.fonts.load('64px Anton');await document.fonts.load('700 30px Barlow')}catch(_){}
+  const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,0,1350);g.addColorStop(0,'#2a110d');g.addColorStop(1,'#120b09');x.fillStyle=g;x.fillRect(0,0,1080,1350);
+  x.fillStyle='#e3262f';for(const [cx,cy] of [[860,120],[920,120],[980,120],[890,170],[950,170],[920,220]]){x.beginPath();x.moveTo(cx-26,cy-24);x.lineTo(cx+26,cy-24);x.lineTo(cx+19,cy+30);x.lineTo(cx-19,cy+30);x.fill()}
+  const tx=(t,X,Y,font,col,al)=>{x.font=font;x.fillStyle=col;x.textAlign=al||'left';x.fillText(t,X,Y)};
+  const fit=(t,w,font)=>{x.font=font;let s=String(t);while(x.measureText(s).width>w&&s.length>3)s=s.slice(0,-2)+'…';return s};
+  tx('BEER PONG',70,140,'84px Anton','#fff4dc');tx('Torneo de Verano',72,190,'36px Anton','#f5b02a');
+  tx(fit('Fecha '+fd(f)+(fsede(f)?' · '+fsede(f):''),940,'600 34px Barlow'),72,262,'600 34px Barlow','#f7efe7');
+  tx(L.length+' partidos',72,306,'400 28px Barlow','#b9a89b');
+  if(T.length){x.fillStyle='#e3262f';x.fillRect(60,340,960,150);tx('CAMPEÓN DE LA NOCHE',90,385,'700 26px Barlow','#ffe1e3');tx(fit(pName(T[0].k),640,'60px Anton'),90,462,'60px Anton','#fff');tx(T[0].pts+' pts',990,462,'60px Anton','#fff','right')}
+  let y=560;tx('TABLA DE LA NOCHE',72,y,'700 26px Barlow','#f5b02a');y+=20;
+  T.slice(0,6).forEach((r,i)=>{y+=58;x.fillStyle=i%2?'#1c1310':'#271a16';x.fillRect(60,y-40,960,54);tx(String(i+1),92,y,'34px Anton','#b9a89b');tx(fit(pName(r.k),560,'600 32px Barlow'),140,y,'600 32px Barlow','#f7efe7');tx(sg(r.dif),860,y,'600 30px Barlow','#b9a89b','right');tx(r.pts+' pts',995,y,'34px Anton','#fff4dc','right')});
+  y+=80;if(T.length>1){tx('Peor pareja: '+fit(pName(T.at(-1).k),700,'600 30px Barlow'),72,y,'600 30px Barlow','#f7efe7');y+=48}
+  if(mx){tx(fit('Figura: '+lst(fig)+' ('+mx+' ganados)',940,'600 30px Barlow'),72,y,'600 30px Barlow','#f7efe7');y+=48}
+  ev.filter(e=>e.tipo!=='paliza').slice(0,3).concat(ev.filter(e=>e.tipo==='paliza').slice(0,1)).forEach(e=>{if(y>1270)return;tx(fit('★ '+e.corto,940,'700 30px Barlow'),72,y,'700 30px Barlow','#f5b02a');y+=46});
+  tx('beer pong · torneo de verano',1010,1320,'400 22px Barlow','#6b5a50','right');
+  const url=c.toDataURL('image/png');const name='beer-pong-fecha-'+f+'.png';
+  open(`<div class="phead"><div><h2 id="shT">Resumen de la fecha</h2><div class="mute">Fecha ${fd(f)}</div></div><button class="x" data-close aria-label="Cerrar">×</button></div>
+    <img src="${url}" alt="Resumen de la fecha ${fd(f)}" style="width:100%;border-radius:14px;margin-top:12px">
+    <div class="row" style="margin-top:12px"><a class="btn" href="${url}" download="${name}">Descargar imagen</a><button class="btn ghost" id="shr" hidden>Compartir</button></div>`);
+  c.toBlob(b=>{if(!b||!navigator.canShare)return;const file=new File([b],name,{type:'image/png'});if(navigator.canShare({files:[file]})){const s=$('#shr');s.hidden=false;s.addEventListener('click',()=>navigator.share({files:[file],title:'Beer Pong · Fecha '+fd(f)}).catch(()=>{}))}})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rp],[data-sum]');if(!b)return;e.preventDefault();if(b.dataset.rp)openReplay(b.dataset.rp);else openSummary(b.dataset.sum)});
+
 // ---------- Datos en vivo (Supabase) ----------
 const SB_URL='https://eudjevssfilucufigrru.supabase.co',SB_KEY='sb_publishable_r8uopXDqAwzb-ZGeZsiAMw_TGMqL63j';
 const sb=window.supabase?window.supabase.createClient(SB_URL,SB_KEY):null;
@@ -462,7 +518,7 @@ async function q(t,o){const r=await sb.from(t).select('*').order(o||'creado',{as
 async function loadAll(){const [j,p,f,m,o,c]=await Promise.all([q('jugadores'),q('parejas'),q('fechas','fecha'),q('partidos','n'),q('objetivos'),q('config','clave')]);
   RAW={j,p,f,m,o,c};const fin=(c.find(x=>x.clave==='finalizado')||{}).valor||null;
   return {torneo:'Torneo de Verano',finalizado:fin,jugadores:j.map(x=>({id:x.id,nombre:x.nombre,alias:x.alias||[]})),parejas:p.map(x=>({id:x.id,j:x.j,nombre:x.nombre})),
-    fechas:f.map(x=>({fecha:x.fecha,sede:x.sede,partidos:m.filter(y=>y.fecha===x.fecha).sort((a,b)=>a.n-b.n).map(y=>({id:y.id,g:y.g,p:y.p,v:y.v,nota:y.nota,replicas:y.replicas||0,n:y.n}))})),
+    fechas:f.map(x=>({fecha:x.fecha,sede:x.sede,partidos:m.filter(y=>y.fecha===x.fecha).sort((a,b)=>a.n-b.n).map(y=>({id:y.id,g:y.g,p:y.p,v:y.v,nota:y.nota,replicas:y.replicas||0,n:y.n,creado:y.creado}))})),
     objetivos:o.map(x=>({id:x.id,autor:x.autor,jugador:x.jugador,pareja:x.pareja,puesto:x.puesto,texto:x.texto,regla:x.regla,estado:x.estado,fechaLogro:x.fecha_logro}))}}
 
 function start(data){
