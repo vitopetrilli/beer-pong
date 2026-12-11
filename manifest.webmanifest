@@ -1,0 +1,12 @@
+{
+  "name": "Beer Pong · Torneo de Verano",
+  "short_name": "Beer Pong",
+  "start_url": "/#fechas",
+  "display": "standalone",
+  "background_color": "#120b09",
+  "theme_color": "#120b09",
+  "icons": [
+    {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ]
+}
