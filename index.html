@@ -216,6 +216,7 @@ h4{margin:22px 0 6px;font-size:13px;color:var(--mute);font-weight:600}
 .np{display:flex;flex-direction:column;gap:6px}.np[hidden]{display:none}
 .cup{height:110px;width:100%;box-sizing:border-box;border-radius:18px;border:3px solid var(--line);background:var(--card2);color:var(--foam);text-align:center;font-family:Anton,Impact,sans-serif;font-size:64px;-moz-appearance:textfield}
 .cup::-webkit-outer-spin-button,.cup::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}.cup:focus{border-color:var(--amber);outline:none}
+.nx{background:#1f3d1d;border:1px solid #2f6b2a;border-radius:16px;padding:10px 14px;font-size:16px}.nx b{color:#dff5d8}.nx small{display:block;color:#a9d6a0;font-size:12px;font-weight:700}
 .live{display:flex;flex-direction:column;gap:6px;margin-top:4px}.live:empty{display:none}
 .live .lh{font-size:13px;color:var(--mute);border-top:1px dashed var(--line);padding-top:8px}
 .live .lb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
@@ -272,6 +273,7 @@ h4{margin:22px 0 6px;font-size:13px;color:var(--mute);font-weight:600}
 
   <div id="aCargar" class="astep" hidden>
     <div class="row" style="justify-content:space-between;align-items:flex-end"><div><span class="mute" id="cfTxt" style="font-weight:600"></span><h2 class="ah2" id="cfN">Partido 1</h2></div><span class="row" style="gap:6px"><button class="mini" id="cSort">Sortear equipos</button><button class="mini" data-go="home">Salir</button></span></div>
+    <div class="nx" id="cNext" hidden></div>
     <div class="seg" role="group" aria-label="Tipo de partido" id="cModo" style="margin:0"><button data-modo="2v2" aria-pressed="true">2 vs 2</button><button data-modo="1v1" aria-pressed="false">1 vs 1</button></div>
     <div class="mcard">
       <div class="side" data-side="A"><span class="sl">Equipo 1</span><select class="in sel" data-pick="A" aria-label="Pareja del equipo 1"></select>
@@ -636,16 +638,21 @@ function liveWinner(){return LIVE.A.left===0?'A':LIVE.B.left===0?'B':null}
 function rLive(){const w=liveWinner();for(const s of ['A','B']){const ids=sidePlayers(s),box=document.querySelector(`[data-live="${s}"]`);if(!box)continue;
     box.innerHTML=ids.length?`<span class="lh">O vaso por vaso: ¿quién embocó?</span><div class="lb">${ids.map(id=>`<button class="sh" data-shot="${s}" data-pid="${esc(id)}" ${w?'disabled':''}>${esc(nm(id))}<small>${LIVE[s].by[id]||0} vasos</small></button>`).join('')}</div><div class="left${LIVE[s].left===0?' done':''}">${LIVE[s].left===0?'¡Ganaron!':'Faltan '+LIVE[s].left}</div>`:''}
   const any=LIVE.hist.length>0;$('#lvBar').hidden=!any;$('#lvMsg').textContent=w?('Ganó '+sname(sidePlayers(w))+' '+LIVE[w==='A'?'B':'A'].left+'-0. Tocá Guardar.'):''}
-function rPick(){if(ADM.modo==='1v1'){for(const s of ['A','B']){const o=s==='A'?'B':'A',ban=sidePlayers(o).filter(x=>!isG(x)),S=sideEl(s).querySelector('[data-pick]'),cur=S.value;
+function prefillNext(){const f=ADM.fecha;if(ADM.waitNext){if(Math.max(0,...M.filter(m=>m.fecha===f).map(m=>m.n))<ADM.waitNext){$('#cNext').hidden=true;return}ADM.waitNext=0}ADM.nx=ADM.modo==='2v2'&&f&&!String(f).startsWith('s:')?nextMatch(f):null;const box=$('#cNext');
+  if(!ADM.nx){box.hidden=true;return}box.hidden=false;box.innerHTML=`<small>PRÓXIMO PARTIDO</small><b>${esc(kName(ADM.nx[0]))}</b> vs <b>${esc(kName(ADM.nx[1]))}</b>`;
+  const A=sideEl('A').querySelector('[data-pick]'),B=sideEl('B').querySelector('[data-pick]');
+  if(ADM.prefill&&!A.value&&!B.value){ADM.prefill=false;rPickRaw();A.value=ADM.nx[0];rPickRaw();B.value=ADM.nx[1];LIVE.A={left:6,by:{}};LIVE.B={left:6,by:{}};LIVE.hist=[]}}
+function rPick(){prefillNext();rPickRaw()}
+function rPickRaw(){if(ADM.modo==='1v1'){for(const s of ['A','B']){const o=s==='A'?'B':'A',ban=sidePlayers(o).filter(x=>!isG(x)),S=sideEl(s).querySelector('[data-pick]'),cur=S.value;
     S.innerHTML=sel([...pls().filter(p=>!ban.includes(p.id)).map(p=>[p.id,p.nombre]),['invitado','Invitado']],'Elegí jugador');S.value=[...S.options].some(x=>x.value===cur)?cur:'';sideEl(s).querySelector('[data-np]').hidden=true;
     sideEl(s).querySelector('.sl').textContent=s==='A'?'Jugador 1':'Jugador 2'}rLive();return}
   for(const s of ['A','B'])sideEl(s).querySelector('.sl').textContent=s==='A'?'Equipo 1':'Equipo 2';
   const f=ADM.fecha;const jug=new Set(M.filter(m=>m.fecha===f&&m.t==='2v2').flatMap(m=>[key(m.g),key(m.p)]));
   for(const s of ['A','B']){const o=s==='A'?'B':'A',ban=sidePlayers(o).filter(x=>!isG(x)),ok=k=>!PA[k].j.some(x=>ban.includes(x));
     const S=sideEl(s).querySelector('[data-pick]'),cur=S.value,all=Object.values(PA).filter(p=>ok(p.k)).sort((a,b)=>pName(a.k).localeCompare(pName(b.k),'es'));
-    const sor=((D.sorteos||{})[f]||{pares:[]}).pares.map(p=>key(p)).filter(k=>!kPl(k).some(x=>ban.includes(x)));
+    const NX=ADM.nx||[];const sor=[...new Set([...NX,...((D.sorteos||{})[f]||{pares:[]}).pares.map(p=>key(p))])].filter(k=>!kPl(k).some(x=>ban.includes(x)));
     const on=all.filter(p=>jug.has(p.k)&&!sor.includes(p.k)),off=all.filter(p=>!jug.has(p.k)&&!sor.includes(p.k)),opt=p=>`<option value="${esc(p.k)}">${esc(pName(p.k))}${p.nombre?' ('+esc(pPlayers(p.k))+')':''}</option>`;
-    S.innerHTML='<option value="">Elegí pareja</option>'+(sor.length?`<optgroup label="Equipos sorteados hoy">${sor.map(k=>`<option value="${esc(k)}">${esc(kName(k))}</option>`).join('')}</optgroup>`:'')+(on.length?`<optgroup label="Jugando esta fecha">${on.map(opt).join('')}</optgroup>`:'')+(off.length?`<optgroup label="No jugaron esta fecha">${off.map(opt).join('')}</optgroup>`:'')+'<option value="+new">+ Nueva pareja</option>';
+    S.innerHTML='<option value="">Elegí pareja</option>'+(sor.length?`<optgroup label="Equipos de hoy">${sor.map(k=>`<option value="${esc(k)}">${esc(kName(k))}</option>`).join('')}</optgroup>`:'')+(on.length?`<optgroup label="Jugando esta fecha">${on.map(opt).join('')}</optgroup>`:'')+(off.length?`<optgroup label="No jugaron esta fecha">${off.map(opt).join('')}</optgroup>`:'')+'<option value="+new">+ Nueva pareja</option>';
     S.value=[...S.options].some(x=>x.value===cur)?cur:'';sideEl(s).querySelector('[data-np]').hidden=S.value!=='+new';
     const n1=sideEl(s).querySelector('[data-np1]'),n2=sideEl(s).querySelector('[data-np2]'),v1=n1.value,v2=n2.value,cand=pls().filter(p=>!ban.includes(p.id));
     n1.innerHTML=sel([...cand.filter(p=>p.id!==v2).map(p=>[p.id,p.nombre]),['invitado','Invitado']],'Jugador 1');n1.value=[...n1.options].some(x=>x.value===v1)?v1:'';
@@ -668,6 +675,13 @@ function arm(b){if(b.dataset.armed)return true;b.dataset.armed=1;const t=b.textC
 function setAdm(session){isAdm=!!session;$('#tabAdm').hidden=!isAdm;$('#admIn').textContent=isAdm?'Ir al panel de admin':'Entrar como admin';$('#admWho').textContent=isAdm?(session.user.email||''):'';
   document.querySelectorAll('[data-delpost]').forEach(b=>b.hidden=!isAdm);if(isAdm&&D)rAdm();if(!isAdm&&location.hash==='#admin')location.hash='#fechas'}
 function setModo(m){ADM.modo=m;document.querySelectorAll('#cModo button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.modo===m?'true':'false'))}
+function nextMatch(f){const so=(D.sorteos||{})[f];if(!so||!so.pares)return null;const P=[...so.pares.flat(),...(so.solo?[so.solo]:[])].filter(Boolean);const L=M.filter(m=>m.fecha===f);
+  if(!L.length)return so.pares.length>=2?[key(so.pares[0]),key(so.pares[1])]:null;
+  const last=L[L.length-1],W=last.g.filter(x=>!isG(x));if(W.length!==2)return null;
+  const cnt={},li={};P.forEach(p=>{cnt[p]=0;li[p]=-1});L.forEach((m,i)=>[...m.g,...m.p].forEach(id=>{if(id in cnt){cnt[id]++;li[id]=i}}));
+  const rest=P.filter(p=>!W.includes(p));if(rest.length<2)return null;
+  const rnd={};rest.forEach(p=>rnd[p]=Math.random());rest.sort((a,b)=>cnt[a]-cnt[b]||li[a]-li[b]||rnd[a]-rnd[b]);
+  return [key(W),key(rest.slice(0,2))]}
 const SORT={sel:new Set(),res:null,solo:null};
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const r=new Uint32Array(1);crypto.getRandomValues(r);const j=r[0]%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
 function rSorteo(){const el=$('#srt');if(!el)return;
@@ -679,7 +693,7 @@ function openSorteo(){const f=ADM.fecha;const prev=(D.sorteos||{})[f];SORT.sel=n
   open(`<div class="phead"><h2 id="shT">Sortear equipos</h2><button class="x" data-close aria-label="Cerrar">×</button></div><div id="srt"><p class="mute">Tocá los que vinieron hoy.</p><div class="picks" id="srtP"></div>
     <div class="row"><input class="in" id="srtNew" maxlength="30" placeholder="¿Vino alguien nuevo? Escribí su nombre" style="flex:1 1 200px"><button class="mini" data-srt="new">Agregar</button></div>
     <div class="row" style="margin-top:10px;justify-content:space-between"><span class="mute" id="srtN"></span><button class="btn" data-srt="go">Sortear</button></div><div class="msg" id="srtM"></div><div id="srtR"></div></div>`);rSorteo()}
-function goCargar(f,sede,modo){ADM.fecha=f;ADM.sede=sede||'';setModo(modo||'2v2');LIVE.A={left:6,by:{}};LIVE.B={left:6,by:{}};LIVE.hist=[];['A','B'].forEach(s=>{sideEl(s).querySelector('[data-pick]').value='';sideEl(s).querySelector('[data-cup]').value=''});showA('cargar')}
+function goCargar(f,sede,modo){ADM.fecha=f;ADM.sede=sede||'';ADM.prefill=true;setModo(modo||'2v2');LIVE.A={left:6,by:{}};LIVE.B={left:6,by:{}};LIVE.hist=[];['A','B'].forEach(s=>{sideEl(s).querySelector('[data-pick]').value='';sideEl(s).querySelector('[data-cup]').value=''});showA('cargar')}
 function wireAdm(){if(!sb)return;
   $('#admIn').addEventListener('click',()=>{if(isAdm){location.hash='#admin';return}
     open(`<div class="phead"><h2 id="shT">Entrar como admin</h2><button class="x" data-close aria-label="Cerrar">×</button></div><form id="lf" style="display:flex;flex-direction:column;gap:6px"><label for="le">Mail</label><input class="in" id="le" type="email" autocomplete="username" required><label for="lp">Contraseña</label><input class="in" id="lp" type="password" autocomplete="current-password" required><div class="row" style="margin-top:12px"><button class="btn">Entrar</button></div><div class="msg" id="lm"></div></form>`);
@@ -706,12 +720,12 @@ function wireAdm(){if(!sb)return;
     const n=Math.max(0,...M.filter(m=>m.fecha===f).map(m=>m.n))+1;
     const lw=liveWinner();let tiros=null;if(lw){tiros={};for(const s of ['A','B'])for(const [id,c] of Object.entries(LIVE[s].by))if(c>0&&!isG(id))tiros[id]=c;if(!Object.keys(tiros).length)tiros=null}
     $('#cSave').disabled=true;const ok=await run(sb.from('partidos').insert({...(f.startsWith('s:')?{fecha:null,dia:f.slice(2)}:{fecha:f}),n,g,p,v,tiros,replicas:+$('#cR').value||0,nota:$('#cN').value.trim()||null}),'#cM','✓ Partido '+n+' guardado: '+sname(g)+' '+v+'-0 '+sname(p));
-    $('#cSave').disabled=false;if(ok){['A','B'].forEach(s=>{sideEl(s).querySelector('[data-pick]').value='';sideEl(s).querySelector('[data-cup]').value='';sideEl(s).querySelector('[data-np1]').value='';sideEl(s).querySelector('[data-np2]').value=''});$('#cR').value=0;$('#cN').value='';$('.extra').open=false;resetLive();rPick()}});
+    $('#cSave').disabled=false;if(ok){['A','B'].forEach(s=>{sideEl(s).querySelector('[data-pick]').value='';sideEl(s).querySelector('[data-cup]').value='';sideEl(s).querySelector('[data-np1]').value='';sideEl(s).querySelector('[data-np2]').value=''});$('#cR').value=0;$('#cN').value='';$('.extra').open=false;resetLive();ADM.prefill=true;ADM.waitNext=n;rPick()}});
   document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!isAdm)return;
     if(b.dataset.sp){const id=b.dataset.sp;SORT.sel.has(id)?SORT.sel.delete(id):SORT.sel.add(id);SORT.res=null;rSorteo();return}
     if(b.dataset.srt){const a=b.dataset.srt;
       if(a==='go'||a==='again'){if(SORT.sel.size<2)return msg('#srtM','Elegí al menos 2 jugadores.',true);const x=shuffle([...SORT.sel]);SORT.solo=x.length%2?x.pop():null;SORT.res=[];for(let i=0;i<x.length;i+=2)SORT.res.push([x[i],x[i+1]]);rSorteo();return}
-      if(a==='ok'){const f=ADM.fecha;run(sb.from('config').upsert({clave:'sorteo:'+f,valor:{pares:SORT.res,solo:SORT.solo}}),'#cM','Equipos sorteados guardados: aparecen arriba en el desplegable.').then(ok=>{if(ok)close()});return}
+      if(a==='ok'){const f=ADM.fecha;run(sb.from('config').upsert({clave:'sorteo:'+f,valor:{pares:SORT.res,solo:SORT.solo}}),'#cM','Equipos guardados. Ya te dejé armado el primer partido.').then(ok=>{if(ok){close();ADM.prefill=true}});return}
       if(a==='new'){const n=$('#srtNew').value.trim();if(!n)return;const dup=Object.values(PL).find(p=>[p.nombre,...p.alias].some(x=>nz(x)===nz(n)));if(dup){SORT.sel.add(dup.id);$('#srtNew').value='';rSorteo();return}
         let id=nz(n).replace(/[^a-z0-9]/g,'')||'jugador',bb=id,i=2;while(PL[id])id=bb+i++;run(sb.from('jugadores').insert({id,nombre:n,alias:[]}),'#srtM',n+' agregado.').then(ok=>{if(ok){PL[id]={id,nombre:n,alias:[],st:NS(),s1:NS(),s2:NS(),s3:NS(),comp:{}};SORT.sel.add(id);$('#srtNew').value='';rSorteo()}});return}}
     if(b.dataset.modo){ADM.modo=b.dataset.modo;document.querySelectorAll('#cModo button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));['A','B'].forEach(s=>{sideEl(s).querySelector('[data-pick]').value='';sideEl(s).querySelector('[data-cup]').value=''});resetLive();rPick();return}
