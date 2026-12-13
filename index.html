@@ -271,6 +271,7 @@ h4{margin:22px 0 6px;font-size:13px;color:var(--mute);font-weight:600}
 
   <div id="aCargar" class="astep" hidden>
     <div class="row" style="justify-content:space-between;align-items:flex-end"><div><span class="mute" id="cfTxt" style="font-weight:600"></span><h2 class="ah2" id="cfN">Partido 1</h2></div><button class="mini" data-go="home">Salir</button></div>
+    <div class="seg" role="group" aria-label="Tipo de partido" id="cModo" style="margin:0"><button data-modo="2v2" aria-pressed="true">2 vs 2</button><button data-modo="1v1" aria-pressed="false">1 vs 1</button></div>
     <div class="mcard">
       <div class="side" data-side="A"><span class="sl">Equipo 1</span><select class="in sel" data-pick="A" aria-label="Pareja del equipo 1"></select>
         <div class="np" data-np="A" hidden><select class="in" data-np1="A" aria-label="Jugador 1"></select><select class="in" data-np2="A" aria-label="Jugador 2"></select></div>
@@ -614,18 +615,22 @@ const sel=(arr,ph)=>(ph?`<option value="">${esc(ph)}</option>`:'')+arr.map(([v,t
 const pls=()=>Object.values(PL).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
 const msg=(id,t,bad)=>{const e=$(id);if(!e)return;e.textContent=t;e.classList.toggle('err',!!bad);if(!bad)setTimeout(()=>{if(e.textContent===t)e.textContent=''},4000)};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const ADM={view:'home',fecha:null,mas:null,sede:''};
+const ADM={view:'home',fecha:null,mas:null,sede:'',modo:'2v2'};
 const lastFecha=()=>[...D.fechas].map(f=>f.fecha).sort().at(-1)||null;
 function showA(v){ADM.view=v;for(const [id,k] of [['#aHome','home'],['#aNueva','nueva'],['#aCargar','cargar'],['#aMas','mas']])$(id).hidden=k!==v;rAdm();window.scrollTo({top:0})}
 const sideEl=s=>document.querySelector(`.side[data-side="${s}"]`);
-function sidePlayers(s){const v=sideEl(s).querySelector('[data-pick]').value;if(v==='+new'){const a=sideEl(s).querySelector('[data-np1]').value,b=sideEl(s).querySelector('[data-np2]').value;return [a,b].filter(x=>x&&x!=='__solo')}return v&&PA[v]?PA[v].j:[]}
+function sidePlayers(s){const v=sideEl(s).querySelector('[data-pick]').value;if(ADM.modo==='1v1')return v?[v]:[];;if(v==='+new'){const a=sideEl(s).querySelector('[data-np1]').value,b=sideEl(s).querySelector('[data-np2]').value;return [a,b].filter(x=>x&&x!=='__solo')}return v&&PA[v]?PA[v].j:[]}
 const LIVE={A:{left:6,by:{}},B:{left:6,by:{}},hist:[]};
 function resetLive(s){for(const k of s?[s]:['A','B'])LIVE[k]={left:6,by:{}};LIVE.hist=s?LIVE.hist.filter(h=>h.s!==s):[];rLive()}
 function liveWinner(){return LIVE.A.left===0?'A':LIVE.B.left===0?'B':null}
 function rLive(){const w=liveWinner();for(const s of ['A','B']){const ids=sidePlayers(s),box=document.querySelector(`[data-live="${s}"]`);if(!box)continue;
     box.innerHTML=ids.length?`<span class="lh">O vaso por vaso: ¿quién embocó?</span><div class="lb">${ids.map(id=>`<button class="sh" data-shot="${s}" data-pid="${esc(id)}" ${w?'disabled':''}>${esc(nm(id))}<small>${LIVE[s].by[id]||0} vasos</small></button>`).join('')}</div><div class="left${LIVE[s].left===0?' done':''}">${LIVE[s].left===0?'¡Ganaron!':'Faltan '+LIVE[s].left}</div>`:''}
   const any=LIVE.hist.length>0;$('#lvBar').hidden=!any;$('#lvMsg').textContent=w?('Ganó '+sname(sidePlayers(w))+' '+LIVE[w==='A'?'B':'A'].left+'-0. Tocá Guardar.'):''}
-function rPick(){const f=ADM.fecha;const jug=new Set(M.filter(m=>m.fecha===f&&m.t==='2v2').flatMap(m=>[key(m.g),key(m.p)]));
+function rPick(){if(ADM.modo==='1v1'){for(const s of ['A','B']){const o=s==='A'?'B':'A',ban=sidePlayers(o).filter(x=>!isG(x)),S=sideEl(s).querySelector('[data-pick]'),cur=S.value;
+    S.innerHTML=sel([...pls().filter(p=>!ban.includes(p.id)).map(p=>[p.id,p.nombre]),['invitado','Invitado']],'Elegí jugador');S.value=[...S.options].some(x=>x.value===cur)?cur:'';sideEl(s).querySelector('[data-np]').hidden=true;
+    sideEl(s).querySelector('.sl').textContent=s==='A'?'Jugador 1':'Jugador 2'}rLive();return}
+  for(const s of ['A','B'])sideEl(s).querySelector('.sl').textContent=s==='A'?'Equipo 1':'Equipo 2';
+  const f=ADM.fecha;const jug=new Set(M.filter(m=>m.fecha===f&&m.t==='2v2').flatMap(m=>[key(m.g),key(m.p)]));
   for(const s of ['A','B']){const o=s==='A'?'B':'A',ban=sidePlayers(o).filter(x=>!isG(x)),ok=k=>!PA[k].j.some(x=>ban.includes(x));
     const S=sideEl(s).querySelector('[data-pick]'),cur=S.value,all=Object.values(PA).filter(p=>ok(p.k)).sort((a,b)=>pName(a.k).localeCompare(pName(b.k),'es'));
     const on=all.filter(p=>jug.has(p.k)),off=all.filter(p=>!jug.has(p.k)),opt=p=>`<option value="${esc(p.k)}">${esc(pName(p.k))}${p.nombre?' ('+esc(pPlayers(p.k))+')':''}</option>`;
@@ -667,8 +672,8 @@ function wireAdm(){if(!sb)return;
   $('#lvUndo').addEventListener('click',()=>{const h=LIVE.hist.pop();if(!h)return;LIVE[h.s].left++;LIVE[h.s].by[h.id]--;const w=h.s;if(LIVE[w].left===1){sideEl('A').querySelector('[data-cup]').value='';sideEl('B').querySelector('[data-cup]').value=''}rLive()});
   $('#cSave').addEventListener('click',async()=>{const f=ADM.fecha;const A=sidePlayers('A'),B=sidePlayers('B');
     const va=$('[data-cup="A"]').value,vb=$('[data-cup="B"]').value;
-    if(!A.length||!B.length)return msg('#cM','Elegí las dos parejas.',true);
-    for(const s of ['A','B'])if(sideEl(s).querySelector('[data-pick]').value==='+new'&&!sideEl(s).querySelector('[data-np2]').value)return msg('#cM','Completá los jugadores de la pareja nueva.',true);
+    if(!A.length||!B.length)return msg('#cM',ADM.modo==='1v1'?'Elegí los dos jugadores.':'Elegí las dos parejas.',true);
+    for(const s of ['A','B'])if(ADM.modo==='2v2'&&sideEl(s).querySelector('[data-pick]').value==='+new'&&!sideEl(s).querySelector('[data-np2]').value)return msg('#cM','Completá los jugadores de la pareja nueva.',true);
     if(va===''||vb==='')return msg('#cM','Poné los vasos de los dos equipos.',true);
     const a=+va,b=+vb;if(![a,b].every(n=>Number.isInteger(n)&&n>=0&&n<=6))return msg('#cM','Los vasos van de 0 a 6.',true);
     if((a===0)===(b===0))return msg('#cM','Un equipo queda en 0 y el otro con 1 a 6.',true);
@@ -678,6 +683,7 @@ function wireAdm(){if(!sb)return;
     $('#cSave').disabled=true;const ok=await run(sb.from('partidos').insert({fecha:f,n,g,p,v,tiros,replicas:+$('#cR').value||0,nota:$('#cN').value.trim()||null}),'#cM','✓ Partido '+n+' guardado: '+sname(g)+' '+v+'-0 '+sname(p));
     $('#cSave').disabled=false;if(ok){['A','B'].forEach(s=>{sideEl(s).querySelector('[data-pick]').value='';sideEl(s).querySelector('[data-cup]').value='';sideEl(s).querySelector('[data-np1]').value='';sideEl(s).querySelector('[data-np2]').value=''});$('#cR').value=0;$('#cN').value='';$('.extra').open=false;resetLive();rPick()}});
   document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!isAdm)return;
+    if(b.dataset.modo){ADM.modo=b.dataset.modo;document.querySelectorAll('#cModo button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));['A','B'].forEach(s=>{sideEl(s).querySelector('[data-pick]').value='';sideEl(s).querySelector('[data-cup]').value=''});resetLive();rPick();return}
     if(b.dataset.shot){const s=b.dataset.shot,id=b.dataset.pid;if(liveWinner()||LIVE[s].left<=0)return;LIVE[s].left--;LIVE[s].by[id]=(LIVE[s].by[id]||0)+1;LIVE.hist.push({s,id});
       const w=liveWinner();if(w){const o=w==='A'?'B':'A';sideEl(w).querySelector('[data-cup]').value=LIVE[o].left;sideEl(o).querySelector('[data-cup]').value=0}rLive();return}
     if(b.dataset.go)showA(b.dataset.go);
