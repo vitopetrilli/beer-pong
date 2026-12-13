@@ -360,24 +360,27 @@ function fin(s){s.nf=new Set(s.log.map(e=>e.m.fecha)).size;s.ok=s.pj>=10||s.nf>=
 const pl=id=>PL[id]||(PL[id]={id,nombre:id,alias:[]});
 function pair(ids){const k=key(ids);if(!PA[k])PA[k]={k,j:[...ids].sort(),nombre:null,num:++nPar,st:NS()};return PA[k]}
 
-function build(){
+function build(){var AGG={id:'__inv',nombre:'Invitados (todos)',alias:[],inv:true,agg:true,st:NS(),s1:NS(),s2:NS(),s3:NS(),comp:{}};
   for(const j of D.jugadores)PL[j.id]={...j};
   for(const p of Object.values(PL)){p.st=NS();p.s1=NS();p.s2=NS();p.s3=NS();p.comp={}}
   const fs=[...D.fechas.map(f=>({...f,dia:f.fecha})),...(D.sueltos||[]).map(g=>({fecha:'s:'+g.dia,dia:g.dia,suelto:true,partidos:g.partidos}))].sort((a,b)=>a.dia<b.dia?-1:a.dia>b.dia?1:(a.suelto?1:0)-(b.suelto?1:0));let i=0;
   for(const f of fs)f.partidos.forEach((p,n)=>{
     const m={...p,fecha:f.fecha,dia:f.dia,suelto:!!f.suelto,n:n+1,i:i++};
-    m.guest=[...m.g,...m.p].some(isG);m.t=m.g.length===1&&m.p.length===1?'1v1':m.g.length===2&&m.p.length===2&&!m.guest?'2v2':'otro';M.push(m);
+    m.guest=[...m.g,...m.p].some(isG);m.t=m.g.length===1&&m.p.length===1?'1v1':m.g.length===2&&m.p.length===2?'2v2':'otro';M.push(m);
     for(const [side,w] of [[m.g,true],[m.p,false]]){
-      for(const id of side){if(isG(id))continue;const P=pl(id);if(!P.st){P.st=NS();P.s1=NS();P.s2=NS();P.s3=NS();P.comp={}}
+      if(side.some(isG))add(AGG.st,m,w);
+      for(const id of side){if(anonG(id))continue;const P=pl(id);if(!P.st){P.st=NS();P.s1=NS();P.s2=NS();P.s3=NS();P.comp={}}
         add(P.st,m,w);if(m.tiros&&m.tiros[id])P.st.vas+=+m.tiros[id]||0;if(m.t==='1v1')add(P.s1,m,w);if(m.t==='otro')add(P.s3,m,w);
         if(m.t==='2v2'){add(P.s2,m,w);const o=side.find(x=>x!==id);const c=P.comp[o]||(P.comp[o]={pj:0,pg:0});c.pj++;if(w)c.pg++}}
       if(m.t==='2v2')add(pair(side).st,m,w);
     }});
+  PL['__inv']=AGG;
   for(const p of D.parejas||[]){const P=pair(p.j);if(p.nombre)P.nombre=p.nombre}
   for(const p of Object.values(PL))[p.st,p.s1,p.s2,p.s3].forEach(fin);
   for(const p of Object.values(PA))fin(p.st);
 }
 
+const gRow=p=>p.agg?2:p.inv?1:0;const gPair=k=>PA[k]&&PA[k].j.some(isG)?1:0;
 const SORTS=[['pts','Más puntos'],['alfa','Orden alfabético'],['pj','Más partidos jugados'],['pg','Más partidos ganados'],['pp','Más partidos perdidos'],['dif','Mejor diferencia de vasos'],['pmax','Mayor efectividad'],['pmin','Menor efectividad']];
 function sorter(mode,nameOf){return(a,b)=>{const A=a.st,B=b.st;
   if(mode==='pts'||mode==='pg')return B.pg-A.pg||B.dif-A.dif||B.vas-A.vas||A.pj-B.pj;if(mode==='pj')return B.pj-A.pj||B.pg-A.pg||B.dif-A.dif;if(mode==='pp')return B.pp-A.pp||A.dif-B.dif;
@@ -392,9 +395,9 @@ const cells=s=>`<td class="num">${s.pj}</td><td class="num">${s.pg}</td><td clas
 
 const nz=x=>String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function rJ(){const q=nz($('#qJ').value.trim());
-  const L=Object.values(PL).filter(p=>!p.inv).filter(p=>!q||[p.nombre,...(p.alias||[])].some(x=>nz(x).includes(q))).sort(sorter($('#sJ').value,p=>p.nombre));
-  $('#tJ').innerHTML=L.length?headT('Jugador')+L.map(p=>`<tr class="click" tabindex="0" data-j="${esc(p.id)}"><td><span class="nm">${esc(p.nombre)}</span>${racha(p.st)}</td>${cellsT(p.st)}</tr>`).join('')+'</tbody></table>':'<div class="empty">Todavía no hay jugadores cargados. Arranca el Torneo de Verano.</div>'}
-function rP(){const L=Object.values(PA).sort(sorter($('#sP').value,p=>pName(p.k)));
+  const L=Object.values(PL).filter(p=>p.st&&(p.st.pj||!p.inv)).filter(p=>!q||[p.nombre,...(p.alias||[])].some(x=>nz(x).includes(q))).sort((a,b)=>gRow(a)-gRow(b)||sorter($('#sJ').value,p=>p.nombre)(a,b));
+  $('#tJ').innerHTML=L.length?headT('Jugador')+L.map(p=>`<tr class="click" tabindex="0" data-j="${esc(p.id)}"><td><span class="nm">${esc(p.nombre)}</span>${p.inv&&!p.agg?'<small>Invitado</small>':''}${p.agg?'<small>Suma de todos los invitados</small>':''}${racha(p.st)}</td>${cellsT(p.st)}</tr>`).join('')+'</tbody></table>':'<div class="empty">Todavía no hay jugadores cargados. Arranca el Torneo de Verano.</div>'}
+function rP(){const L=Object.values(PA).sort((a,b)=>gPair(a.k)-gPair(b.k)||sorter($('#sP').value,p=>pName(p.k))(a,b));
   $('#tP').innerHTML=L.length?headT('Pareja')+L.map(p=>`<tr class="click" tabindex="0" data-p="${esc(p.k)}"><td><span class="nm">${esc(pName(p.k))}</span>${p.nombre?`<small>${esc(pPlayers(p.k))}</small>`:''}${racha(p.st)}</td>${cellsT(p.st)}</tr>`).join('')+'</tbody></table>':'<div class="empty">Todavía no hay parejas. Se arman solas cuando se cargan partidos 2v2.</div>'}
 
 function side(ids){const named=ids.length===2&&PA[key(ids)]&&PA[key(ids)].nombre;return esc(lst(ids.map(nm)))+(named?`<small>${esc(PA[key(ids)].nombre)}</small>`:'')}
@@ -448,11 +451,11 @@ function calcGS(){GS=[];for(const f of D.fechas){const L=M.filter(m=>m.fecha===f
     if(l){run=new Set();continue}run.add(key(m.p));if(!done&&run.size===P.size-1){GS.push({k,fecha:f.fecha,n:m.n});done=true}}}}}
 function h2h(L,x,y){let n=0;for(const m of L){if(m.t!=='2v2')continue;const g=key(m.g),p=key(m.p);if(g===x&&p===y)n++;else if(g===y&&p===x)n--}return n}
 function fTable(L){const S={};for(const m of L){if(m.t!=='2v2')continue;for(const [sd,w] of [[m.g,true],[m.p,false]]){const k=key(sd);add(S[k]||(S[k]=NS()),m,w)}}
-  const E=Object.entries(S).map(([k,st])=>({k,st:{...st,pct:pc(st.pg,st.pj)}})).sort((a,b)=>b.st.pg-a.st.pg||b.st.dif-a.st.dif||h2h(L,b.k,a.k));
-  if(!E.length)return '';
-  const t=headT('Pareja de la noche')+E.map(e=>`<tr class="click" tabindex="0" data-p="${esc(e.k)}"><td><span class="nm">${esc(pName(e.k))}</span></td>${cellsT(e.st)}</tr>`).join('')+'</tbody></table>';
-  const same=(x,y)=>x.st.pg===y.st.pg&&x.st.dif===y.st.dif&&h2h(L,x.k,y.k)===0;const best=E.filter(e=>same(e,E[0])),worst=E.filter(e=>same(e,E.at(-1)));
-  return {t,bestK:E[0].k,best:best.map(e=>pName(e.k)),worst:E.length>best.length?worst.map(e=>pName(e.k)):null}}
+  const E=Object.entries(S).map(([k,st])=>({k,st:{...st,pct:pc(st.pg,st.pj)}})).sort((a,b)=>gPair(a.k)-gPair(b.k)||b.st.pg-a.st.pg||b.st.dif-a.st.dif||h2h(L,b.k,a.k));
+  if(!E.length)return '';const ER=E.filter(e=>!gPair(e.k));
+  const t=headT('Pareja de la noche')+E.map(e=>`<tr class="click" tabindex="0" data-p="${esc(e.k)}"><td><span class="nm">${esc(pName(e.k))}</span>${gPair(e.k)?'<small>Con invitado</small>':''}</td>${cellsT(e.st)}</tr>`).join('')+'</tbody></table>';
+  const same=(x,y)=>x.st.pg===y.st.pg&&x.st.dif===y.st.dif&&h2h(L,x.k,y.k)===0;if(!ER.length)return {t,bestK:null,best:[],worst:null};const best=ER.filter(e=>same(e,ER[0])),worst=ER.filter(e=>same(e,ER.at(-1)));
+  return {t,bestK:ER[0].k,best:best.map(e=>pName(e.k)),worst:ER.length>best.length?worst.map(e=>pName(e.k)):null}}
 const EVP=e=>({gs:100,hattrick:90,invicto:80,epico:60,racha:40,paliza:30,cinco:20,primero:15}[e.tipo]||0)+(e.tipo==='epico'?+(e.titulo.match(/(\d+) réplicas/)||[0,0])[1]:0)+(e.tipo==='racha'?+(e.titulo.match(/ganaron (\d+)/)||[0,0])[1]:0);
 function topEvent(f){return EV.filter(e=>e.fecha===f).sort((a,b)=>EVP(b)-EVP(a)||a.n-b.n)[0]||null}
 function figura(L,T){const S={};const useV=L.length>0&&L.filter(m=>m.tiros).length>=Math.ceil(L.length*0.8);const g=id=>S[id]||(S[id]={id,v:0,w:0,d:0});
@@ -466,7 +469,7 @@ function figura(L,T){const S={};const useV=L.length>0&&L.filter(m=>m.tiros).leng
 function rF(){const fs=[...D.fechas].sort((a,b)=>a.fecha<b.fecha?1:-1);
   $('#fOut').innerHTML=fs.length?fs.map((f,ix)=>{const L=M.filter(m=>m.fecha===f.fecha);const T=fTable(L);const F=figura(L,T);const top=topEvent(f.fecha);const evs=EV.filter(e=>e.fecha===f.fecha);
     const figTxt=f.figura?nm(f.figura):F?lst(F.names):'';
-    const chips=`<div class="chips"><span class="chip">${L.length} partidos</span>${T?`<span class="chip">Mejor pareja: ${esc(T.best.join(" / "))}</span>`:''}${T&&T.worst?`<span class="chip">Peor pareja: ${esc(T.worst.join(" / "))}</span>`:''}${figTxt?`<span class="chip">Figura: ${esc(figTxt)}</span>`:''}${top?`<span class="chip gs">${esc(EVT[top.tipo])}: ${esc(top.titulo)}</span>`:''}</div>`;
+    const chips=`<div class="chips"><span class="chip">${L.length} partidos</span>${T&&T.best.length?`<span class="chip">Mejor pareja: ${esc(T.best.join(" / "))}</span>`:''}${T&&T.worst?`<span class="chip">Peor pareja: ${esc(T.worst.join(" / "))}</span>`:''}${figTxt?`<span class="chip">Figura: ${esc(figTxt)}</span>`:''}${top?`<span class="chip gs">${esc(EVT[top.tipo])}: ${esc(top.titulo)}</span>`:''}</div>`;
     const evBlock=evs.length?`<h4>Eventos históricos de la fecha</h4><div class="fev">${evs.slice().sort((a,b)=>a.n-b.n).map(e=>`<div class="fe${e===top?' top':''}"><span class="et">${esc(EVT[e.tipo])}${e.n?' · partido '+e.n:''}</span><span>${esc(e.titulo)}</span></div>`).join('')}</div>`:'';
     const sede=f.sede?' · '+esc(f.sede):'';const body=evBlock+(T?`<h4>Tabla de la noche</h4>${T.t}`:'')+`<h4>Partidos</h4>`+L.map(m=>mRow(m)).join('');
     const lastC=Math.max(0,...f.partidos.map(p=>p.creado?Date.parse(p.creado):0));const live=!ix&&(Date.now()-lastC<3*3600e3||(!L.length&&f.fecha>=today()));const past=!live&&T;const btns=past?`<div class="row" style="margin:10px 0 4px"><button class="btn" data-rp="${esc(f.fecha)}">▶ Ver cómo se dio la fecha</button><button class="btn ghost" data-sum="${esc(f.fecha)}">Resumen para descargar</button></div>`:'';
@@ -487,12 +490,12 @@ sheet.addEventListener('click',e=>{if(e.target===sheet||e.target.closest('[data-
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet.classList.contains('open'))close()});
 
 function fillSel(){const S=SORTS.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');$('#sJ').innerHTML=S;$('#sP').innerHTML=S;
-  const ps=Object.values(PA).filter(p=>p.st.pj).sort((a,b)=>pName(a.k).localeCompare(pName(b.k),'es'));
+  const ps=Object.values(PA).filter(p=>p.st.pj).sort((a,b)=>gPair(a.k)-gPair(b.k)||pName(a.k).localeCompare(pName(b.k),'es'));
   $('#dpA').innerHTML=ps.map(p=>`<option value="${esc(p.k)}">${esc(pName(p.k))}</option>`).join('');
   $('#dpB').innerHTML='<option value="">Contra… (todas)</option>'+ps.map(p=>`<option value="${esc(p.k)}">${esc(pName(p.k))}</option>`).join('');
-  const js=Object.values(PL).filter(p=>!p.inv&&p.st.pj).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+  const js=Object.values(PL).filter(p=>!p.inv&&p.st.pj).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));const jg=gls().filter(p=>p.st&&p.st.pj);
   const gp=gls().filter(p=>M.some(m=>m.g.includes(p.id)||m.p.includes(p.id)));const anyG=M.some(m=>[...m.g,...m.p].some(isG));
-  $('#djA').innerHTML=js.map(p=>`<option value="${esc(p.id)}">${esc(p.nombre)}</option>`).join('');
+  $('#djA').innerHTML=js.map(p=>`<option value="${esc(p.id)}">${esc(p.nombre)}</option>`).join('')+(jg.length?`<optgroup label="Invitados">${jg.map(p=>`<option value="${esc(p.id)}">${esc(p.nombre)} (invitado)</option>`).join('')}</optgroup>`:'');
   $('#djB').innerHTML='<option value="">Contra… (todos)</option>'+js.map(p=>`<option value="${esc(p.id)}">${esc(p.nombre)}</option>`).join('')+(anyG?`<optgroup label="Invitados"><option value="__inv">Todos los invitados</option>${gp.map(p=>`<option value="${esc(p.id)}">Invitado: ${esc(p.nombre)}</option>`).join('')}</optgroup>`:'');
   $('#dpB').insertAdjacentHTML('beforeend',anyG?`<optgroup label="Invitados"><option value="__inv">Equipos con invitados</option>${gp.map(p=>`<option value="g:${esc(p.id)}">Equipos con ${esc(p.nombre)}</option>`).join('')}</optgroup>`:'')}
 
@@ -529,7 +532,7 @@ let EV=[],evF='todos';
 const EVT={gs:'Gran Slam',hattrick:'Hat trick',paliza:'Paliza 6-0',cinco:'Partido 5-0',epico:'Partido épico',racha:'Racha de la noche',invicto:'Invicto de la noche',primero:'Primera vez'};
 const fsede=f=>{const x=D.fechas.find(y=>y.fecha===f);return x&&x.sede?x.sede:''};
 const where=(f,n)=>String(f).startsWith('s:')?`Partido suelto · ${fd(f)}`:`Fecha ${fd(f)}${fsede(f)?' · '+fsede(f):''}${n?' · partido '+n:''}`;
-const sname=ids=>ids.length===2&&!ids.some(isG)&&PA[key(ids)]?pName(key(ids)):lst(ids.map(nm));
+const sname=ids=>ids.length===2&&!ids.some(anonG)&&PA[key(ids)]?pName(key(ids)):lst(ids.map(nm));
 function calcEV(){EV=[];calcGS();
   for(const g of GS){const L=M.filter(m=>m.fecha===g.fecha&&m.t==='2v2');const vict=[];let run=[];for(const m of L){if(m.n>g.n)break;if(key(m.p)===g.k)run=[];else if(key(m.g)===g.k)run.push(pName(key(m.p)))}
     EV.push({tipo:'gs',fecha:g.fecha,n:g.n,titulo:pName(g.k)+' hicieron un Gran Slam',det:'Les ganaron a todas las parejas de la noche, al hilo: '+lst(run)+'.',corto:'Gran Slam: '+pName(g.k)})}
@@ -636,7 +639,7 @@ function wire(){
 // ---------- Admin ----------
 const sel=(arr,ph)=>(ph?`<option value="">${esc(ph)}</option>`:'')+arr.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('');
 const pls=()=>Object.values(PL).filter(p=>!p.inv).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
-const gls=()=>Object.values(PL).filter(p=>p.inv).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+const gls=()=>Object.values(PL).filter(p=>p.inv&&!p.agg).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
 const gOpts=()=>[['invitado','Invitado (sin nombre)'],...gls().map(p=>[p.id,'Invitado: '+p.nombre])];
 const msg=(id,t,bad)=>{const e=$(id);if(!e)return;e.textContent=t;e.classList.toggle('err',!!bad);if(!bad)setTimeout(()=>{if(e.textContent===t)e.textContent=''},4000)};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -657,12 +660,12 @@ function prefillNext(){const f=ADM.fecha;if(ADM.waitNext){if(Math.max(0,...M.fil
   const A=sideEl('A').querySelector('[data-pick]'),B=sideEl('B').querySelector('[data-pick]');
   if(ADM.prefill&&!A.value&&!B.value){ADM.prefill=false;rPickRaw();A.value=ADM.nx[0];rPickRaw();B.value=ADM.nx[1];LIVE.A={left:6,by:{}};LIVE.B={left:6,by:{}};LIVE.hist=[]}}
 function rPick(){prefillNext();rPickRaw()}
-function rPickRaw(){if(ADM.modo==='1v1'){for(const s of ['A','B']){const o=s==='A'?'B':'A',ban=sidePlayers(o).filter(x=>!isG(x)),S=sideEl(s).querySelector('[data-pick]'),cur=S.value;
+function rPickRaw(){if(ADM.modo==='1v1'){for(const s of ['A','B']){const o=s==='A'?'B':'A',ban=sidePlayers(o).filter(x=>!anonG(x)),S=sideEl(s).querySelector('[data-pick]'),cur=S.value;
     S.innerHTML=sel([...pls().filter(p=>!ban.includes(p.id)).map(p=>[p.id,p.nombre]),...gOpts().filter(([v])=>!ban.includes(v))],'Elegí jugador');S.value=[...S.options].some(x=>x.value===cur)?cur:'';sideEl(s).querySelector('[data-np]').hidden=true;
     sideEl(s).querySelector('.sl').textContent=s==='A'?'Jugador 1':'Jugador 2'}rLive();return}
   for(const s of ['A','B'])sideEl(s).querySelector('.sl').textContent=s==='A'?'Equipo 1':'Equipo 2';
   const f=ADM.fecha;const jug=new Set(M.filter(m=>m.fecha===f&&m.t==='2v2').flatMap(m=>[key(m.g),key(m.p)]));
-  for(const s of ['A','B']){const o=s==='A'?'B':'A',ban=sidePlayers(o).filter(x=>!isG(x)),ok=k=>!PA[k].j.some(x=>ban.includes(x));
+  for(const s of ['A','B']){const o=s==='A'?'B':'A',ban=sidePlayers(o).filter(x=>!anonG(x)),ok=k=>!PA[k].j.some(x=>ban.includes(x));
     const S=sideEl(s).querySelector('[data-pick]'),cur=S.value,all=Object.values(PA).filter(p=>ok(p.k)).sort((a,b)=>pName(a.k).localeCompare(pName(b.k),'es'));
     const NX=ADM.nx||[];const sor=[...new Set([...NX,...((D.sorteos||{})[f]||{pares:[]}).pares.map(p=>key(p))])].filter(k=>!kPl(k).some(x=>ban.includes(x)));
     const on=all.filter(p=>jug.has(p.k)&&!sor.includes(p.k)),off=all.filter(p=>!jug.has(p.k)&&!sor.includes(p.k)),opt=p=>`<option value="${esc(p.k)}">${esc(pName(p.k))}${p.nombre?' ('+esc(pPlayers(p.k))+')':''}</option>`;
@@ -693,7 +696,7 @@ function setAdm(session){isAdm=!!session;$('#tabAdm').hidden=!isAdm;$('#admIn').
 function setModo(m){ADM.modo=m;document.querySelectorAll('#cModo button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.modo===m?'true':'false'))}
 function nextMatch(f){const so=(D.sorteos||{})[f];if(!so||!so.pares)return null;const P=[...so.pares.flat(),...(so.solo?[so.solo]:[])].filter(Boolean);const L=M.filter(m=>m.fecha===f);
   if(!L.length)return so.pares.length>=2?[key(so.pares[0]),key(so.pares[1])]:null;
-  const last=L[L.length-1],W=last.g.filter(x=>!isG(x));if(W.length!==2)return null;
+  const last=L[L.length-1],W=last.g.filter(x=>!anonG(x));if(W.length!==2)return null;
   const cnt={},li={};P.forEach(p=>{cnt[p]=0;li[p]=-1});L.forEach((m,i)=>[...m.g,...m.p].forEach(id=>{if(id in cnt){cnt[id]++;li[id]=i}}));
   const rest=P.filter(p=>!W.includes(p));if(rest.length<2)return null;
   const rnd={};rest.forEach(p=>rnd[p]=Math.random());rest.sort((a,b)=>cnt[a]-cnt[b]||li[a]-li[b]||rnd[a]-rnd[b]);
@@ -701,7 +704,7 @@ function nextMatch(f){const so=(D.sorteos||{})[f];if(!so||!so.pares)return null;
 const SORT={sel:new Set(),res:null,solo:null};
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const r=new Uint32Array(1);crypto.getRandomValues(r);const j=r[0]%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
 function rSorteo(){const el=$('#srt');if(!el)return;
-  el.querySelector('#srtP').innerHTML=pls().map(p=>`<button class="pick" data-sp="${esc(p.id)}" aria-pressed="${SORT.sel.has(p.id)}">${esc(p.nombre)}</button>`).join('');
+  el.querySelector('#srtP').innerHTML=[...pls(),...gls()].map(p=>`<button class="pick" data-sp="${esc(p.id)}" aria-pressed="${SORT.sel.has(p.id)}">${esc(p.nombre)}${p.inv?' (inv.)':''}</button>`).join('');
   el.querySelector('#srtN').textContent=SORT.sel.size+' presentes';
   el.querySelector('#srtR').innerHTML=SORT.res?`<h4>Equipos</h4>${SORT.res.map((p,i)=>`<div class="arow"><b>${i+1}. ${esc(lst(p.map(nm)))}</b></div>`).join('')}${SORT.solo?`<p class="mute">${esc(nm(SORT.solo))} queda sin pareja: juega 1 vs 1 o con un invitado.</p>`:''}
     <div class="row" style="margin-top:10px"><button class="btn ghost" data-srt="again">Volver a sortear</button><button class="btn" data-srt="ok">Usar estos equipos</button></div>`:''}
@@ -734,7 +737,7 @@ function wireAdm(){if(!sb)return;
     if((a===0)===(b===0))return msg('#cM','Un equipo queda en 0 y el otro con 1 a 6.',true);
     let gi=0;const fix=ids=>ids.map(x=>anonG(x)?'invitado'+(gi++||''):x);const g=fix(a>0?A:B),p=fix(a>0?B:A),v=Math.max(a,b);
     const n=Math.max(0,...M.filter(m=>m.fecha===f).map(m=>m.n))+1;
-    const lw=liveWinner();let tiros=null;if(lw){tiros={};for(const s of ['A','B'])for(const [id,c] of Object.entries(LIVE[s].by))if(c>0&&!isG(id))tiros[id]=c;if(!Object.keys(tiros).length)tiros=null}
+    const lw=liveWinner();let tiros=null;if(lw){tiros={};for(const s of ['A','B'])for(const [id,c] of Object.entries(LIVE[s].by))if(c>0&&!anonG(id))tiros[id]=c;if(!Object.keys(tiros).length)tiros=null}
     $('#cSave').disabled=true;const ok=await run(sb.from('partidos').insert({...(f.startsWith('s:')?{fecha:null,dia:f.slice(2)}:{fecha:f}),n,g,p,v,tiros,replicas:+$('#cR').value||0,nota:$('#cN').value.trim()||null}),'#cM','✓ Partido '+n+' guardado: '+sname(g)+' '+v+'-0 '+sname(p));
     $('#cSave').disabled=false;if(ok){['A','B'].forEach(s=>{sideEl(s).querySelector('[data-pick]').value='';sideEl(s).querySelector('[data-cup]').value='';sideEl(s).querySelector('[data-np1]').value='';sideEl(s).querySelector('[data-np2]').value=''});$('#cR').value=0;$('#cN').value='';$('.extra').open=false;resetLive();ADM.prefill=true;ADM.waitNext=n;rPick()}});
   document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!isAdm)return;
