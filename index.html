@@ -72,6 +72,7 @@ main{max-width:1240px;margin:auto;padding:18px max(5vw,16px) 64px}
 .tbl tr.click{cursor:pointer}.tbl tr.click:hover td{background:var(--card)}
 .tbl th.num,.tbl td.num{text-align:center}.tbl th+th,.tbl td+td{border-left:1px solid rgba(255,244,220,.07)}
 .nm{font-weight:700}.tbl small{display:block;color:var(--mute);font-size:13px}
+.rk{display:inline-flex;align-items:center;gap:2px;margin-left:6px;padding:1px 6px 1px 4px;border-radius:999px;background:rgba(245,176,42,.12);color:var(--amber);font-size:12px;font-weight:700;vertical-align:middle;line-height:1.4;white-space:nowrap}.rk .fl{width:12px;height:12px}.rk small{display:inline;font-size:10px;font-weight:600;color:var(--amber);opacity:.8;margin-left:2px;text-transform:lowercase}
 .fire{display:flex;align-items:center;gap:4px;color:var(--amber);font-size:13px;font-weight:700}
 .fl{width:15px;height:15px;flex:none}
 .note{display:inline-block;margin:6px 0 2px;padding:6px 12px;border:1px dashed var(--amber);border-radius:10px;color:var(--amber);font-size:13px;font-weight:600}
@@ -386,7 +387,7 @@ function sorter(mode,nameOf){return(a,b)=>{const A=a.st,B=b.st;
   if(mode==='pts'||mode==='pg')return B.pg-A.pg||B.dif-A.dif||B.vas-A.vas||A.pj-B.pj;if(mode==='pj')return B.pj-A.pj||B.pg-A.pg||B.dif-A.dif;if(mode==='pp')return B.pp-A.pp||A.dif-B.dif;
   if(mode==='dif')return B.dif-A.dif||B.pg-A.pg;if(mode==='pmax')return B.ok-A.ok||B.pct-A.pct||B.dif-A.dif;if(mode==='pmin')return B.ok-A.ok||A.pct-B.pct||A.dif-B.dif;
   return nameOf(a).localeCompare(nameOf(b),'es')}}
-const racha=s=>s.racha>=3?`<div class="fire">${FL} Lleva ${s.racha} partidos seguidos ganando</div>`:'';
+const racha=s=>s.racha>=3?`<span class="rk" title="Lleva ${s.racha} partidos seguidos ganando" aria-label="Racha de ${s.racha} ganados seguidos">${FL}${s.racha}<small>racha</small></span>`:'';
 const head=f=>`<table class="tbl"><thead><tr><th>${f}</th><th class="num">PJ</th><th class="num">PG</th><th class="num">PP</th><th class="num">%</th></tr></thead><tbody>`;
 const sg=v=>(v>0?'+':'')+v;
 const headT=f=>`<table class="tbl"><thead><tr><th>${f}</th><th class="num">Pts</th><th class="num">PJ</th><th class="num">PG</th><th class="num">PP</th><th class="num">Dif</th><th class="num">%</th></tr></thead><tbody>`;
