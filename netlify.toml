@@ -5,3 +5,10 @@
   for = "/index.html"
   [headers.values]
     Cache-Control = "no-cache"
+
+# La app se mudó a GitHub Pages: todo el que entre al link viejo va al nuevo
+[[redirects]]
+  from = "/*"
+  to = "https://vitopetrilli.github.io/beer-pong/:splat"
+  status = 301
+  force = true
