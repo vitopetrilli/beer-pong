@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Beer Pong</title>
-<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#120b09">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -37,6 +37,36 @@ button,select,input,textarea{font:inherit;color:inherit}
 .art{width:100%;height:auto;max-height:230px}
 @media(max-width:600px){.topin{grid-template-columns:1fr}.art{max-height:170px}}
 </style>
+<style>
+.topbar{position:sticky;top:0;z-index:8;display:flex;align-items:center;gap:10px;padding:8px max(5vw,16px);padding-top:max(8px,env(safe-area-inset-top));background:rgba(18,11,9,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.hb{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink);cursor:pointer}
+.hb svg{width:22px;height:22px}
+.cur{font-family:Anton,Impact,sans-serif;font-size:22px;letter-spacing:.01em;color:var(--foam);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inst{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:0 10px;border-radius:999px;border:1px dashed var(--amber);background:transparent;color:var(--amber);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.inst.ya{border-style:solid;border-color:var(--line);color:var(--mute)}
+.inst svg{width:13px;height:13px}
+.mnu{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .2s}
+.mnu.open{opacity:1;pointer-events:auto}
+.tabs{position:absolute;top:0;left:0;bottom:0;width:min(82vw,320px);background:var(--card);border-right:3px solid var(--red);padding:max(14px,env(safe-area-inset-top)) 12px 24px;display:flex;flex-direction:column;gap:4px;overflow-y:auto;transform:translateX(-100%);transition:transform .22s ease}
+.mnu.open .tabs{transform:none}
+.mh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px 12px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+.mh b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:26px;color:var(--foam)}
+.tabs a{padding:0 14px;border-radius:12px;color:var(--ink);text-decoration:none;font-weight:700;font-size:17px;min-height:48px;display:flex;align-items:center}
+.tabs a:hover{background:var(--card2)}
+.tabs a[aria-current=page]{background:var(--red);color:#fff}.tabs a[hidden]{display:none}
+.steps{margin:14px 0 6px;padding:0;list-style:none;counter-reset:st;display:grid;gap:12px}
+.steps li{counter-increment:st;display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px}
+.steps li::before{content:counter(st);width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;font-weight:700;display:grid;place-items:center}
+.steps .ic{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;background:var(--bg);border:1px solid var(--line);vertical-align:middle;margin:0 2px}
+.steps .ic svg{width:16px;height:16px}
+.itab{display:flex;gap:6px;margin-top:12px}.itab button{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card2);font-weight:700;cursor:pointer}.itab button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.okbox{margin-top:14px;padding:16px;border-radius:14px;background:#1f3d1d;color:#bff0b5;font-weight:600}
+</style>
+<div class="topbar">
+  <button class="hb" id="hb" aria-label="Abrir menú" aria-expanded="false" aria-controls="mnu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+  <span class="cur" id="cur">Fechas</span>
+  <button class="inst" id="inst" type="button"></button>
+</div>
 <header class="top"><div class="topin">
   <div><h1>Beer Pong</h1><div class="sub">Torneo de Verano</div><div id="demo"></div></div>
   <svg class="art" viewBox="0 0 340 200" role="img" aria-label="Triángulo de seis vasos rojos y una pelotita">
@@ -56,9 +86,6 @@ button,select,input,textarea{font:inherit;color:inherit}
 </div></header>
 
 <style>
-.tabs{position:sticky;top:0;z-index:5;display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);background:rgba(18,11,9,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);scrollbar-width:none}
-.tabs a{flex:none;padding:0 16px;border-radius:999px;color:var(--mute);text-decoration:none;font-weight:700;min-height:44px;display:flex;align-items:center}
-.tabs a[aria-current=page]{background:var(--red);color:#fff}.tabs a[hidden]{display:none}
 main{max-width:1240px;margin:auto;padding:18px max(5vw,16px) 64px}
 .view{display:none}.view.on{display:block}
 .view>h2{font-size:clamp(30px,5vw,44px);margin:6px 0 4px}
@@ -83,9 +110,10 @@ main{max-width:1240px;margin:auto;padding:18px max(5vw,16px) 64px}
 .empty{padding:28px;border:1px dashed var(--line);border-radius:16px;color:var(--mute);text-align:center}
 @media(max-width:600px){.tbl{font-size:14px}.tbl td,.tbl th{padding-inline:5px}}
 </style>
-<nav class="tabs" id="tabs">
+<div class="mnu" id="mnu" aria-hidden="true"><nav class="tabs" id="tabs" aria-label="Secciones">
+  <div class="mh"><b>Beer Pong</b><button class="x" id="mx" type="button" aria-label="Cerrar menú">×</button></div>
   <a href="#fechas">Fechas</a><a href="#publicaciones">Publicaciones</a><a href="#jugadores">Jugadores</a><a href="#parejas">Parejas</a><a href="#duelos-parejas">Duelos de parejas</a><a href="#duelos-jugadores">Duelos de jugadores</a><a href="#eventos">Eventos históricos</a><a href="#objetivos">Objetivos</a><a href="#admin" id="tabAdm" hidden>Admin</a>
-</nav>
+</nav></div>
 
 <main>
 <section class="view" id="v-jugadores">
@@ -539,7 +567,38 @@ function rG(){const G=(D.objetivos||[]).map(o=>({o,...gEval(o)}));const n=k=>G.f
 const VIEWS=['fechas','jugadores','parejas','duelos-parejas','duelos-jugadores','eventos','objetivos','publicaciones','admin'];
 function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'fechas';
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
-  document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v){a.setAttribute('aria-current','page');a.scrollIntoView({block:'nearest',inline:'nearest'})}else a.removeAttribute('aria-current')})}
+  document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v){a.setAttribute('aria-current','page');$('#cur').textContent=a.textContent}else a.removeAttribute('aria-current')});
+  menu(false)}
+// ---------- Menú (tres rayitas) ----------
+function menu(on){const m=$('#mnu');if(!m)return;const was=m.classList.contains('open');m.classList.toggle('open',on);m.setAttribute('aria-hidden',on?'false':'true');$('#hb').setAttribute('aria-expanded',on?'true':'false');
+  document.body.style.overflow=on?'hidden':'';if(on){const c=$('#tabs a[aria-current=page]')||$('#tabs a');c&&c.focus()}else if(was)$('#hb').focus()}
+$('#hb').addEventListener('click',()=>menu(true));$('#mx').addEventListener('click',()=>menu(false));
+$('#mnu').addEventListener('click',e=>{if(e.target.id==='mnu')menu(false);const a=e.target.closest('#tabs a');if(a&&a.getAttribute('href')===location.hash)menu(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#mnu').classList.contains('open'))menu(false)});
+// ---------- Agregar al inicio ----------
+let BIP=null;
+const standalone=()=>!!(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+const instYa=()=>{if(standalone()){try{localStorage.setItem('bp_inst','1')}catch(_){}return true}try{return localStorage.getItem('bp_inst')==='1'}catch(_){return false}};
+const PLUS='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+const TICK='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function rInst(){const b=$('#inst'),ya=instYa();b.classList.toggle('ya',ya);b.innerHTML=ya?TICK+'En tu inicio':PLUS+'Agregar al inicio';b.setAttribute('aria-label',ya?'La app ya está agregada al inicio':'Agregar la app a la pantalla de inicio')}
+const IC_SH='<span class="ic"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V2M5 4.5L8 1.8l3 2.7M4 7H3v7h10V7h-1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+const IC_DOT='<span class="ic"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="3" r="1.5" fill="currentColor"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/><circle cx="8" cy="13" r="1.5" fill="currentColor"/></svg></span>';
+const IC_DOTH='<span class="ic"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.5" fill="currentColor"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/><circle cx="13" cy="8" r="1.5" fill="currentColor"/></svg></span>';
+const PASOS={ios:`<ol class="steps"><li><div>Abrí esta página en <b>Safari</b> y tocá el botón <b>Compartir</b> ${IC_SH}. Si no lo ves, tocá primero los tres puntitos ${IC_DOTH} de abajo.</div></li><li><div>Bajá un poco y tocá <b>Agregar a inicio</b>.</div></li><li><div>Tocá <b>Agregar</b> arriba a la derecha. Listo: te aparece el ícono del vaso rojo en el celu.</div></li></ol>`,
+  and:`<ol class="steps"><li><div>En <b>Chrome</b>, tocá los tres puntitos ${IC_DOT} arriba a la derecha.</div></li><li><div>Tocá <b>Agregar a la pantalla principal</b> (en algunos celus dice <b>Instalar app</b>).</div></li><li><div>Confirmá con <b>Instalar</b> o <b>Agregar</b>. Listo: te aparece el ícono del vaso rojo en el celu.</div></li></ol>`};
+function openInst(){const ya=instYa(),ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(ya){open(`<div class="phead"><div><h2 id="shT">Ya está en tu inicio</h2></div><button class="x" data-close aria-label="Cerrar">×</button></div><div class="okbox">La app ya está agregada a tu pantalla de inicio. Entrá directo tocando el ícono del vaso rojo.</div>`);return}
+  open(`<div class="phead"><div><h2 id="shT">Agregala al inicio</h2><div class="mute">Así la abrís con un toque, como cualquier app, y a pantalla completa.</div></div><button class="x" data-close aria-label="Cerrar">×</button></div>
+    ${BIP?'<p><button class="btn" id="bipGo" type="button" style="width:100%;min-height:52px">Agregar ahora</button></p><p class="mute" style="font-size:13px">O hacelo a mano:</p>':''}
+    <div class="itab" role="group" aria-label="Tu celular"><button type="button" data-os="ios" aria-pressed="${ios}">iPhone</button><button type="button" data-os="and" aria-pressed="${!ios}">Android</button></div>
+    <div id="pasos">${PASOS[ios?'ios':'and']}</div>`);
+  $('#panel').addEventListener('click',async e=>{const t=e.target.closest('[data-os]');if(t){$('#panel').querySelectorAll('[data-os]').forEach(x=>x.setAttribute('aria-pressed',x===t));$('#pasos').innerHTML=PASOS[t.dataset.os]}
+    if(e.target.closest('#bipGo')&&BIP){BIP.prompt();const r=await BIP.userChoice.catch(()=>null);BIP=null;if(r&&r.outcome==='accepted'){try{localStorage.setItem('bp_inst','1')}catch(_){}rInst();close()}}})}
+$('#inst').addEventListener('click',openInst);
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();BIP=e;try{localStorage.removeItem('bp_inst')}catch(_){}rInst()});
+window.addEventListener('appinstalled',()=>{try{localStorage.setItem('bp_inst','1')}catch(_){}rInst()});
+rInst();
 
 // ---------- Eventos históricos ----------
 let EV=[],evF='todos';
