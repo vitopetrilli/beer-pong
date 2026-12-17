@@ -91,14 +91,14 @@ main{max-width:1240px;margin:auto;padding:18px max(5vw,16px) 64px}
 <section class="view" id="v-jugadores">
   <h2>Jugadores</h2><p class="mute">Tocá un jugador para ver su ficha completa.</p>
   <div class="ctrl"><input class="in" id="qJ" type="search" placeholder="Buscar jugador…" aria-label="Buscar jugador"><select class="in" id="sJ" aria-label="Ordenar jugadores"></select></div>
-  <div id="tJ"></div><p class="legend">% en gris: todavía no llega al mínimo para el ranking de efectividad (10 partidos jugados o haber jugado en 3 fechas distintas). Aparece en la tabla, pero queda abajo al ordenar por efectividad.</p>
+  <div id="tJ"></div><p class="legend" id="lgJ"></p>
 </section>
 
 <section class="view" id="v-parejas">
   <h2>Parejas</h2>
   <p class="note">¿Querés agregar una pareja o ponerle nombre a alguna? Avisale al admin.</p>
   <div class="ctrl"><select class="in" id="sP" aria-label="Ordenar parejas"></select></div>
-  <div id="tP"></div><p class="legend">% en gris: todavía no llega al mínimo para el ranking de efectividad (10 partidos jugados o haber jugado en 3 fechas distintas). Aparece en la tabla, pero queda abajo al ordenar por efectividad.</p>
+  <div id="tP"></div><p class="legend" id="lgP"></p>
 </section>
 
 <style>
@@ -356,7 +356,7 @@ const pName=k=>PA[k].nombre||pPlayers(k);
 const pPlayers=k=>lst(PA[k].j.map(nm));
 const NS=()=>({pj:0,pg:0,pp:0,dif:0,pd:0,pr:0,par:0,vas:0,log:[]});
 function add(s,m,w){s.pj++;w?s.pg++:s.pp++;s.dif+=w?m.v:-m.v;if(m.v===6)w?s.pd++:s.pr++;if(m.v===1&&w)s.par++;s.log.push({m,w})}
-function fin(s){s.nf=new Set(s.log.map(e=>e.m.fecha)).size;s.ok=s.pj>=10||s.nf>=3;let c=0;for(let i=s.log.length-1;i>=0&&s.log[i].w;i--)c++;s.racha=c;s.desde=c?s.log[s.log.length-c].m.fecha:null;s.pct=pc(s.pg,s.pj);
+function fin(s){s.nf=new Set(s.log.map(e=>e.m.fecha).filter(f=>!String(f).startsWith('s:'))).size;s.ok=s.pj>=5;let c=0;for(let i=s.log.length-1;i>=0&&s.log[i].w;i--)c++;s.racha=c;s.desde=c?s.log[s.log.length-c].m.fecha:null;s.pct=pc(s.pg,s.pj);
   s.mejor=null;s.peor=null;for(const e of s.log){if(e.w&&(!s.mejor||e.m.v>=s.mejor.v))s.mejor=e.m;if(!e.w&&(!s.peor||e.m.v>=s.peor.v))s.peor=e.m}}
 const pl=id=>PL[id]||(PL[id]={id,nombre:id,alias:[]});
 function pair(ids){const k=key(ids);if(!PA[k])PA[k]={k,j:[...ids].sort(),nombre:null,num:++nPar,st:NS()};return PA[k]}
@@ -379,7 +379,20 @@ function build(){var AGG={id:'__inv',nombre:'Invitados (todos)',alias:[],inv:tru
   for(const p of D.parejas||[]){const P=pair(p.j);if(p.nombre)P.nombre=p.nombre}
   for(const p of Object.values(PL))[p.st,p.s1,p.s2,p.s3].forEach(fin);
   for(const p of Object.values(PA))fin(p.st);
+  minimo();
 }
+// Mínimo para el ranking de efectividad: se mueve solo según los que más juegan.
+let MIN={fJ:0,pJ:5,pP:5,nF:0};
+const topAvg=a=>{a=a.filter(x=>x>0).sort((x,y)=>y-x);if(!a.length)return 0;const t=a.slice(0,Math.ceil(a.length/2));return t.reduce((x,y)=>x+y,0)/t.length};
+function minimo(){const nF=D.fechas.filter(f=>f.partidos&&f.partidos.length).length;
+  const reg=Object.values(PL).filter(p=>!p.inv&&!p.agg&&p.st);const regP=Object.values(PA).filter(p=>!gPair(p.k));
+  MIN={nF,fJ:Math.ceil(nF/2),pJ:Math.max(5,Math.ceil(topAvg(reg.map(p=>p.st.pj))/2)),pP:Math.max(5,Math.ceil(topAvg(regP.map(p=>p.st.pj))/3))};
+  for(const p of Object.values(PL))if(p.st){p.st.ok=p.st.pj>=MIN.pJ&&p.st.nf>=MIN.fJ;for(const x of [p.s1,p.s2,p.s3])if(x)x.ok=p.st.ok&&x.pj>=5}
+  for(const p of Object.values(PA))p.st.ok=p.st.pj>=MIN.pP;
+  const pl=n=>n===1?'1 partido':n+' partidos',fl=n=>n===1?'1 fecha':n+' fechas';
+  const lj=document.getElementById('lgJ'),lp=document.getElementById('lgP');
+  if(lj)lj.innerHTML=`<b>Hoy para entrar al ranking de efectividad:</b> ${MIN.fJ?`haber jugado ${fl(MIN.fJ)} (de ${MIN.nF}) y `:''}${pl(MIN.pJ)}. El mínimo sube solo a medida que los que más juegan suman partidos y fechas. El % en gris es de quien todavía no llega: aparece en la tabla, pero queda abajo al ordenar por efectividad.`;
+  if(lp)lp.innerHTML=`<b>Hoy para entrar al ranking de efectividad:</b> ${pl(MIN.pP)} jugados como pareja (sin importar en cuántas fechas). Sube solo a medida que las parejas que más juegan suman partidos. El % en gris es de las parejas que todavía no llegan.`}
 
 const gRow=p=>p.agg?2:p.inv?1:0;const gPair=k=>PA[k]&&PA[k].j.some(isG)?1:0;
 const SORTS=[['pts','Más puntos'],['alfa','Orden alfabético'],['pj','Más partidos jugados'],['pg','Más partidos ganados'],['pp','Más partidos perdidos'],['dif','Mejor diferencia de vasos'],['pmax','Mayor efectividad'],['pmin','Menor efectividad']];
