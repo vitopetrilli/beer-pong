@@ -723,7 +723,7 @@ const SB_URL='https://eudjevssfilucufigrru.supabase.co',SB_KEY='sb_publishable_r
 const sb=window.supabase?window.supabase.createClient(SB_URL,SB_KEY):null;
 let RAW=null,isAdm=false,wired=false;
 async function q(t,o){const r=await sb.from(t).select('*').order(o||'creado',{ascending:true});if(r.error)throw r.error;return r.data}
-async function loadAll(){const [j,p,f,m,o,c,ev,an]=await Promise.all([q('jugadores'),q('parejas'),q('fechas','fecha'),q('partidos','n'),q('objetivos'),q('config','clave'),q('eventos').catch(()=>[]),q('anotador').catch(()=>[])]);
+async function loadAll(){const [j,p,f,m,o,c,ev,an]=await Promise.all([q('jugadores'),q('parejas'),q('fechas','fecha'),q('partidos','n'),q('objetivos'),q('config','clave'),q('eventos').catch(()=>[]),q('anotador','fecha').catch(()=>[])]);
   RAW={j,p,f,m,o,c,ev};const fin=(c.find(x=>x.clave==='finalizado')||{}).valor||null;
   return {torneo:'Torneo de Verano',finalizado:fin,jugadores:j.map(x=>({id:x.id,nombre:x.nombre,alias:x.alias||[],inv:!!x.invitado})),parejas:p.map(x=>({id:x.id,j:x.j,nombre:x.nombre})),
     sueltos:[...new Set(m.filter(y=>!y.fecha&&y.dia).map(y=>y.dia))].sort().map(d=>({dia:d,partidos:m.filter(y=>!y.fecha&&y.dia===d).sort((a,b)=>a.n-b.n||(a.creado<b.creado?-1:1)).map(y=>({id:y.id,g:y.g,p:y.p,v:y.v,nota:y.nota,replicas:y.replicas||0,tiros:y.tiros||null,n:y.n,creado:y.creado}))})),
