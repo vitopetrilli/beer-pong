@@ -895,7 +895,7 @@ function arm(b){if(b.dataset.armed)return true;b.dataset.armed=1;const t=b.textC
 function setAdm(session){isAdm=!!session;$('#tabAdm').hidden=!isAdm;$('#admIn').textContent=isAdm?'Ir al panel de admin':'Entrar como admin';$('#admWho').textContent=isAdm?(session.user.email||''):'';
   document.querySelectorAll('[data-delpost]').forEach(b=>b.hidden=!isAdm);if(isAdm&&D)rAdm();if(!isAdm&&location.hash==='#admin')location.hash='#fechas'}
 function setModo(m){ADM.modo=m;document.querySelectorAll('#cModo button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.modo===m?'true':'false'))}
-function nextMatch(f){const so=(D.sorteos||{})[f];if(!so||!so.pares)return loopNext(f);const P=[...so.pares.flat(),...(so.solo?[so.solo]:[])].filter(Boolean);const L=M.filter(m=>m.fecha===f);
+function nextMatch(f){const lp=loopNext(f);if(lp)return lp;const so=(D.sorteos||{})[f];if(!so||!so.pares)return null;const P=[...so.pares.flat(),...(so.solo?[so.solo]:[])].filter(Boolean);const L=M.filter(m=>m.fecha===f);
   if(!L.length)return so.pares.length>=2?[key(so.pares[0]),key(so.pares[1])]:null;
   const last=L[L.length-1],W=last.g.filter(x=>!anonG(x));if(W.length!==2)return null;
   const cnt={},li={};P.forEach(p=>{cnt[p]=0;li[p]=-1});L.forEach((m,i)=>[...m.g,...m.p].forEach(id=>{if(id in cnt){cnt[id]++;li[id]=i}}));
@@ -906,7 +906,7 @@ function nextMatch(f){const so=(D.sorteos||{})[f];if(!so||!so.pares)return loopN
 // Solo sugiere cuando la fila ya se confirmó con los partidos jugados; si no, null (se muestra solo el partido en vivo).
 function loopNext(f){const L=M.filter(m=>m.fecha===f);if(!L.length)return null;let Q=[],run=0,prev=null;
   for(const m of L){if(m.t!=='2v2'||m.g.length!==2||m.p.length!==2){Q=[];run=0;prev=null;continue}const g=key(m.g),p=key(m.p);
-    if(prev&&(g===prev||p===prev)){const c=g===prev?p:g;if(Q[0]===c){Q.shift();run++}else if(Q.includes(c)){Q=Q.filter(x=>x!==c);run=0}else run=0}
+    if(prev&&(g===prev||p===prev)){const c=g===prev?p:g;if(Q[0]===c){Q.shift();run++}else if(Q.includes(c)){Q=Q.slice(Q.indexOf(c)+1);run=0}else run=0}
     else{Q=[];run=0}
     Q.push(p);prev=g}
   if(!prev||!Q.length||run<Math.min(2,Q.length))return null;return [prev,Q[0]]}
