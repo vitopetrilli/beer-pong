@@ -473,16 +473,17 @@ function openJ(id){const p=PL[id],s=p.st;
   `<div class="facts" style="margin-bottom:8px"><div class="fact">Solo (1v1)<br><b>${p.s1.pj}</b> jugados · ${p.s1.pg} ganados</div><div class="fact">En pareja (2v2)<br><b>${p.s2.pj}</b> jugados · ${p.s2.pg} ganados</div>${p.s3.pj?`<div class="fact">Otros (3v3, invitados…)<br><b>${p.s3.pj}</b> jugados · ${p.s3.pg} ganados</div>`:''}</div>`+facts(s)+
   `<h4>Compañeros</h4>${best}${C.length?head('Compañero')+[...C].sort((a,b)=>b.pj-a.pj).map(c=>`<tr><td>${esc(nm(c.o))}</td><td class="num">${c.pj}</td><td class="num">${c.pg}</td><td class="num">${c.pj-c.pg}</td><td class="num">${c.pct}%</td></tr>`).join('')+'</tbody></table>':'<p class="mute">Todavía no jugó en pareja.</p>'}`+last(s))}
 // Fecha en vivo con todos los vasos anotados: al tocar una pareja, quién metió cada vaso esa noche (incluye el partido en juego).
+const enVivoF=f=>{const L=M.filter(m=>m.fecha===f);const lc=Math.max(0,...L.map(m=>Date.parse(m.creado)||0));return !!lc&&Date.now()-lc<3*3600e3};
 function openNoche(k,f){const L=M.filter(m=>m.fecha===f);if(!L.length||!L.every(m=>m.tiros&&Object.keys(m.tiros).some(id=>!anonG(id))))return false;
   const C={},kp=kPl(k);let pj=0,pg=0;for(const id of kp)C[id]=0;
   for(const m of L){const side=key(m.g)===k?m.g:key(m.p)===k?m.p:null;if(!side)continue;pj++;if(side===m.g)pg++;for(const id of side)if(m.tiros[id])C[id]=(C[id]||0)+(+m.tiros[id]||0)}
   const v=(D.vivo||{})[f],lastN=Math.max(0,...L.map(m=>m.n));let enJuego=false;
-  if(v&&v.n>lastN&&Date.now()-(v.t||0)<3*3600e3)for(const [ids,by] of [[v.a,v.ta],[v.b,v.tb]])if(ids&&key(ids)===k&&by){enJuego=true;for(const [id,n] of Object.entries(by))C[id]=(C[id]||0)+(+n||0)}
+  if(v&&enVivoF(f)&&v.n>lastN&&Date.now()-(v.t||0)<3*3600e3)for(const [ids,by] of [[v.a,v.ta],[v.b,v.tb]])if(ids&&key(ids)===k&&by){enJuego=true;for(const [id,n] of Object.entries(by))C[id]=(C[id]||0)+(+n||0)}
   const rows=Object.entries(C).filter(([id])=>!anonG(id)).sort((a,b)=>b[1]-a[1]),tot=Object.values(C).reduce((a,b)=>a+b,0),mx=Math.max(1,...rows.map(r=>r[1]));
-  open(`<div class="phead"><div><h2 id="shT">${esc(pName(k))}</h2><div class="mute">Esta noche · ${pj} ${pj===1?'partido':'partidos'}, ${pg} ${pg===1?'ganado':'ganados'}</div></div><button class="x" data-close aria-label="Cerrar">×</button></div>
+  open(`<div class="phead"><div><h2 id="shT">${esc(pName(k))}</h2><div class="mute">${enVivoF(f)?'Esta noche':'Fecha '+fd(f)} · ${pj} ${pj===1?'partido':'partidos'}, ${pg} ${pg===1?'ganado':'ganados'}</div></div><button class="x" data-close aria-label="Cerrar">×</button></div>
     <h4 style="margin:14px 0 8px">¿Quién metió los vasos?</h4>
     ${rows.map(([id,n])=>`<div style="margin:0 0 12px"><div style="display:flex;justify-content:space-between;font-weight:700;font-size:17px"><span>${esc(nm(id))}</span><span>${n} ${n===1?'vaso':'vasos'}</span></div><div style="height:8px;border-radius:99px;background:var(--card2);margin-top:6px;overflow:hidden"><div style="height:100%;width:${Math.round(n/mx*100)}%;background:var(--amber);border-radius:99px"></div></div></div>`).join('')}
-    <p class="mute" style="margin-top:4px">${tot} vasos entre los dos esta noche${enJuego?', contando el partido que se está jugando':''}.</p>
+    <p class="mute" style="margin-top:4px">${tot} vasos entre los dos ${enVivoF(f)?'esta noche':'en la fecha'}${enJuego?', contando el partido que se está jugando':''}.</p>
     <p><button class="btn ghost" type="button" data-fichap="${esc(k)}" style="width:100%">Ver ficha completa de la pareja</button></p>`);
   return true}
 function openP(k){const P=PA[k],s=P.st;const R={};
@@ -544,7 +545,7 @@ function vivoBox(f,L){const v=(D.vivo||{})[f],lastN=Math.max(0,...L.map(m=>m.n))
   const sub=last&&last.g.length===2&&key(last.g)===nx[0]?`${esc(kName(nx[0]))} le ganó ${last.v}-0 a ${side(last.p)} y sigue en la mesa`:'';
   return `<div class="vivo prox" role="status"><div class="vvh">${L.length?'PRÓXIMO PARTIDO':'PRIMER PARTIDO'}</div><div class="vvm"><span class="vvt">${esc(kName(nx[0]))}</span><span class="vvx">vs</span><span class="vvt">${esc(kName(nx[1]))}</span></div>${sub?`<div class="vvf">${sub}</div>`:''}</div>`}
 function rF(){const fs=[...D.fechas].sort((a,b)=>a.fecha<b.fecha?1:-1);
-  $('#fOut').innerHTML=fs.length?fs.map((f,ix)=>{const L=M.filter(m=>m.fecha===f.fecha);const T=fTable(L);const F=figura(L,T);const top=topEvent(f.fecha);const evs=EV.filter(e=>e.fecha===f.fecha);
+  $('#fOut').innerHTML=fs.length?fs.map((f,ix)=>{const L=M.filter(m=>m.fecha===f.fecha);const T=fTable(L,false,f.fecha);const F=figura(L,T);const top=topEvent(f.fecha);const evs=EV.filter(e=>e.fecha===f.fecha);
     const figTxt=f.figura?nm(f.figura):F?lst(F.names):'';
     const chips=`<div class="chips"><span class="chip">${L.length} partidos</span>${T&&T.best.length?`<span class="chip">Mejor pareja: ${esc(T.best.join(" / "))}</span>`:''}${T&&T.worst?`<span class="chip">Peor pareja: ${esc(T.worst.join(" / "))}</span>`:''}${figTxt?`<span class="chip">Figura: ${esc(figTxt)}</span>`:''}${top?`<span class="chip gs">${esc(EVT[top.tipo])}: ${esc(top.titulo)}</span>`:''}</div>`;
     const evBlock=evs.length?`<h4>Eventos históricos de la fecha</h4><div class="fev">${evs.slice().sort((a,b)=>a.n-b.n).map(e=>`<div class="fe${e===top?' top':''}"><span class="et">${esc(EVT[e.tipo])}${e.n?' · partido '+e.n:''}</span><span>${esc(e.titulo)}</span></div>`).join('')}</div>`:'';
