@@ -41,6 +41,8 @@ button,select,input,textarea{font:inherit;color:inherit}
 .topbar{position:sticky;top:0;z-index:8;display:flex;align-items:center;gap:10px;padding:8px max(5vw,16px);padding-top:max(8px,env(safe-area-inset-top));background:rgba(18,11,9,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .hb{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink);cursor:pointer}
 .hb svg{width:22px;height:22px}
+.bell{width:40px;height:40px;color:var(--mute)}.bell.on{color:var(--amber)}
+@media (max-width:380px){.inst.ya{font-size:0;gap:0;padding:0 8px}.inst.ya svg{width:15px;height:15px}}
 .cur{font-family:Anton,Impact,sans-serif;font-size:22px;letter-spacing:.01em;color:var(--foam);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .inst{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:0 10px;border-radius:999px;border:1px dashed var(--amber);background:transparent;color:var(--amber);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
 .inst.ya{border-style:solid;border-color:var(--line);color:var(--mute)}
@@ -65,6 +67,7 @@ button,select,input,textarea{font:inherit;color:inherit}
 <div class="topbar">
   <button class="hb" id="hb" aria-label="Abrir menú" aria-expanded="false" aria-controls="mnu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
   <span class="cur" id="cur">Fechas</span>
+  <button class="hb bell" id="bell" type="button" aria-label="Activar avisos de las fechas"></button>
   <button class="inst" id="inst" type="button"></button>
 </div>
 <header class="top"><div class="topin">
@@ -328,6 +331,7 @@ h4{margin:22px 0 6px;font-size:13px;color:var(--mute);font-weight:600}
     <button class="big" id="cSave">Guardar partido</button>
     <div class="msg" id="cM" style="text-align:center"></div>
     <span class="mute" style="font-size:13px;font-weight:700">Ya cargados</span><div id="cList"></div>
+    <div id="cFinBox" style="margin-top:22px"></div>
   </div>
 
   <div id="aMas" class="astep" hidden>
@@ -473,7 +477,7 @@ function openJ(id){const p=PL[id],s=p.st;
   `<div class="facts" style="margin-bottom:8px"><div class="fact">Solo (1v1)<br><b>${p.s1.pj}</b> jugados · ${p.s1.pg} ganados</div><div class="fact">En pareja (2v2)<br><b>${p.s2.pj}</b> jugados · ${p.s2.pg} ganados</div>${p.s3.pj?`<div class="fact">Otros (3v3, invitados…)<br><b>${p.s3.pj}</b> jugados · ${p.s3.pg} ganados</div>`:''}</div>`+facts(s)+
   `<h4>Compañeros</h4>${best}${C.length?head('Compañero')+[...C].sort((a,b)=>b.pj-a.pj).map(c=>`<tr><td>${esc(nm(c.o))}</td><td class="num">${c.pj}</td><td class="num">${c.pg}</td><td class="num">${c.pj-c.pg}</td><td class="num">${c.pct}%</td></tr>`).join('')+'</tbody></table>':'<p class="mute">Todavía no jugó en pareja.</p>'}`+last(s))}
 // Fecha en vivo con todos los vasos anotados: al tocar una pareja, quién metió cada vaso esa noche (incluye el partido en juego).
-const enVivoF=f=>{const L=M.filter(m=>m.fecha===f);const lc=Math.max(0,...L.map(m=>Date.parse(m.creado)||0));return !!lc&&Date.now()-lc<3*3600e3};
+const enVivoF=f=>{if((D.fechas.find(x=>x.fecha===f)||{}).terminada)return false;const L=M.filter(m=>m.fecha===f);const lc=Math.max(0,...L.map(m=>Date.parse(m.creado)||0));return !!lc&&Date.now()-lc<3*3600e3};
 function openNoche(k,f){const L=M.filter(m=>m.fecha===f);if(!L.length||!L.every(m=>m.tiros&&Object.keys(m.tiros).some(id=>!anonG(id))))return false;
   const C={},kp=kPl(k);let pj=0,pg=0;for(const id of kp)C[id]=0;
   for(const m of L){const side=key(m.g)===k?m.g:key(m.p)===k?m.p:null;if(!side)continue;pj++;if(side===m.g)pg++;for(const id of side)if(m.tiros[id])C[id]=(C[id]||0)+(+m.tiros[id]||0)}
@@ -550,7 +554,7 @@ function rF(){const fs=[...D.fechas].sort((a,b)=>a.fecha<b.fecha?1:-1);
     const chips=`<div class="chips"><span class="chip">${L.length} partidos</span>${T&&T.best.length?`<span class="chip">Mejor pareja: ${esc(T.best.join(" / "))}</span>`:''}${T&&T.worst?`<span class="chip">Peor pareja: ${esc(T.worst.join(" / "))}</span>`:''}${figTxt?`<span class="chip">Figura: ${esc(figTxt)}</span>`:''}${top?`<span class="chip gs">${esc(EVT[top.tipo])}: ${esc(top.titulo)}</span>`:''}</div>`;
     const evBlock=evs.length?`<h4>Eventos históricos de la fecha</h4><div class="fev">${evs.slice().sort((a,b)=>a.n-b.n).map(e=>`<div class="fe${e===top?' top':''}"><span class="et">${esc(EVT[e.tipo])}${e.n?' · partido '+e.n:''}</span><span>${esc(e.titulo)}</span></div>`).join('')}</div>`:'';
     const sede=f.sede?' · '+esc(f.sede):'';const body=evBlock+(T?`<h4>Tabla de la noche</h4>${T.t}`:'')+`<h4>Partidos</h4>`+L.map(m=>mRow(m)).join('');
-    const lastC=Math.max(0,...f.partidos.map(p=>p.creado?Date.parse(p.creado):0));const live=!ix&&(Date.now()-lastC<3*3600e3||(!L.length&&f.fecha>=today()));const past=!live&&T;const btns=past?`<div class="row" style="margin:10px 0 4px"><button class="btn" data-rp="${esc(f.fecha)}">▶ Ver cómo se dio la fecha</button><button class="btn ghost" data-sum="${esc(f.fecha)}">Resumen para descargar</button></div>`:'';
+    const lastC=Math.max(0,...f.partidos.map(p=>p.creado?Date.parse(p.creado):0));const live=!ix&&!f.terminada&&(Date.now()-lastC<3*3600e3||(!L.length&&f.fecha>=today()));const past=!live&&T;const btns=past?`<div class="row" style="margin:10px 0 4px"><button class="btn" data-rp="${esc(f.fecha)}">▶ Ver cómo se dio la fecha</button><button class="btn ghost" data-sum="${esc(f.fecha)}">Resumen para descargar</button></div>`:'';
     if(live){const TL=fTable(L,true,f.fecha);return `<article class="fecha last"><h3>Fecha en juego · ${fd(f.fecha)}${sede}</h3>${vivoBox(f.fecha,L)}${TL?`<h4>Tabla de la noche</h4>${TL.t}`:''}<h4>Partidos</h4>${L.map(m=>mRow(m)).join('')}</article>`}
     return `<details class="fecha${ix?'':' last'}"><summary><h3>${ix?'Fecha':'Última fecha ·'} ${fd(f.fecha)}${sede}</h3>${chips}<span class="more">Ver detalle de la fecha</span></summary>${btns}${body}</details>`}).join(''):'<div class="empty">Todavía no se jugó ninguna fecha.</div>';
   const SL=M.filter(m=>m.suelto);if(SL.length)$('#fOut').insertAdjacentHTML('beforeend',`<details class="fecha"><summary><h3>Partidos sueltos</h3><div class="chips"><span class="chip">${SL.length} partido${SL.length>1?'s':''} fuera de fecha</span></div><span class="more">Ver partidos</span></summary>${[...SL].reverse().map(m=>mRow(m)).join('')}</details>`)}
@@ -563,7 +567,7 @@ function rE(){const L=exMode==='j'?Object.values(PL).map(p=>({n:p.nombre,s:p.st}
 
 const sheet=$('#sheet');let lastF=null;
 function open(h){lastF=document.activeElement;$('#panel').innerHTML=h;sheet.classList.add('open');$('#panel').scrollTop=0;$('#panel .x').focus()}
-function close(){if(typeof stopRP==='function')stopRP();RP=null;sheet.classList.remove('open');lastF&&lastF.focus()}
+function close(){if(typeof stopRP==='function')stopRP();ED=null;RP=null;sheet.classList.remove('open');lastF&&lastF.focus()}
 sheet.addEventListener('click',e=>{if(e.target===sheet||e.target.closest('[data-close]'))close()});
 sheet.addEventListener('click',e=>{const b=e.target.closest('[data-fichap]');if(b){const k=b.dataset.fichap;close();openP(k)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet.classList.contains('open'))close()});
@@ -625,7 +629,7 @@ const IC_DOTH='<span class="ic"><svg viewBox="0 0 16 16" aria-hidden="true"><cir
 const PASOS={ios:`<ol class="steps"><li><div>Abrí esta página en <b>Safari</b> y tocá el botón <b>Compartir</b> ${IC_SH}. Si no lo ves, tocá primero los tres puntitos ${IC_DOTH} de abajo.</div></li><li><div>Bajá un poco y tocá <b>Agregar a inicio</b>.</div></li><li><div>Tocá <b>Agregar</b> arriba a la derecha. Listo: te aparece el ícono del vaso rojo en el celu.</div></li></ol>`,
   and:`<ol class="steps"><li><div>En <b>Chrome</b>, tocá los tres puntitos ${IC_DOT} arriba a la derecha.</div></li><li><div>Tocá <b>Agregar a la pantalla principal</b> (en algunos celus dice <b>Instalar app</b>).</div></li><li><div>Confirmá con <b>Instalar</b> o <b>Agregar</b>. Listo: te aparece el ícono del vaso rojo en el celu.</div></li></ol>`};
 function openInst(){const ya=instYa(),ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-  if(ya){open(`<div class="phead"><div><h2 id="shT">Ya está en tu inicio</h2></div><button class="x" data-close aria-label="Cerrar">×</button></div><div class="okbox">La app ya está agregada a tu pantalla de inicio. Entrá directo tocando el ícono del vaso rojo.</div>`);return}
+  if(ya){open(`<div class="phead"><div><h2 id="shT">Ya está en tu inicio</h2></div><button class="x" data-close aria-label="Cerrar">×</button></div><div class="okbox">La app ya está agregada a tu pantalla de inicio. Entrá directo tocando el ícono del vaso rojo.</div><p class="mute" style="margin-top:12px">Tocá la campanita de arriba para recibir un aviso cuando arranca y termina cada fecha.</p>`);return}
   open(`<div class="phead"><div><h2 id="shT">Agregala al inicio</h2><div class="mute">Así la abrís con un toque, como cualquier app, y a pantalla completa.</div></div><button class="x" data-close aria-label="Cerrar">×</button></div>
     ${BIP?'<p><button class="btn" id="bipGo" type="button" style="width:100%;min-height:52px">Agregar ahora</button></p><p class="mute" style="font-size:13px">O hacelo a mano:</p>':''}
     <div class="itab" role="group" aria-label="Tu celular"><button type="button" data-os="ios" aria-pressed="${ios}">iPhone</button><button type="button" data-os="and" aria-pressed="${!ios}">Android</button></div>
@@ -635,7 +639,7 @@ function openInst(){const ya=instYa(),ios=/iphone|ipad|ipod/i.test(navigator.use
 $('#inst').addEventListener('click',openInst);
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();BIP=e;try{localStorage.removeItem('bp_inst')}catch(_){}rInst()});
 window.addEventListener('appinstalled',()=>{try{localStorage.setItem('bp_inst','1')}catch(_){}rInst()});
-rInst();
+rInst();setTimeout(()=>{rBell();if(pushOK()&&Notification.permission==='granted')navigator.serviceWorker.register('sw.js').catch(()=>{})},0);
 
 // ---------- Eventos históricos ----------
 let EV=[],evF='todos';
@@ -722,10 +726,11 @@ async function loadAll(){const [j,p,f,m,o,c,ev]=await Promise.all([q('jugadores'
   RAW={j,p,f,m,o,c,ev};const fin=(c.find(x=>x.clave==='finalizado')||{}).valor||null;
   return {torneo:'Torneo de Verano',finalizado:fin,jugadores:j.map(x=>({id:x.id,nombre:x.nombre,alias:x.alias||[],inv:!!x.invitado})),parejas:p.map(x=>({id:x.id,j:x.j,nombre:x.nombre})),
     sueltos:[...new Set(m.filter(y=>!y.fecha&&y.dia).map(y=>y.dia))].sort().map(d=>({dia:d,partidos:m.filter(y=>!y.fecha&&y.dia===d).sort((a,b)=>a.n-b.n||(a.creado<b.creado?-1:1)).map(y=>({id:y.id,g:y.g,p:y.p,v:y.v,nota:y.nota,replicas:y.replicas||0,tiros:y.tiros||null,n:y.n,creado:y.creado}))})),
+    vapid:(c.find(x=>x.clave==='vapid_pub')||{}).valor||null,
     vivo:Object.fromEntries(c.filter(x=>String(x.clave).startsWith('vivo:')&&x.valor).map(x=>[x.clave.slice(5),x.valor])),
     sorteos:Object.fromEntries(c.filter(x=>String(x.clave).startsWith('sorteo:')&&x.valor).map(x=>[x.clave.slice(7),x.valor])),
     eventos:ev.map(x=>({id:x.id,fecha:x.fecha,partido:x.partido_id,tipo:x.tipo,equipo:x.equipo||[]})),
-    fechas:f.map(x=>({fecha:x.fecha,sede:x.sede,figura:x.figura||null,partidos:m.filter(y=>y.fecha===x.fecha).sort((a,b)=>a.n-b.n).map(y=>({id:y.id,g:y.g,p:y.p,v:y.v,nota:y.nota,replicas:y.replicas||0,tiros:y.tiros||null,n:y.n,creado:y.creado}))})),
+    fechas:f.map(x=>({fecha:x.fecha,sede:x.sede,figura:x.figura||null,terminada:x.terminada||null,partidos:m.filter(y=>y.fecha===x.fecha).sort((a,b)=>a.n-b.n).map(y=>({id:y.id,g:y.g,p:y.p,v:y.v,nota:y.nota,replicas:y.replicas||0,tiros:y.tiros||null,n:y.n,creado:y.creado}))})),
     objetivos:o.map(x=>({id:x.id,autor:x.autor,jugador:x.jugador,pareja:x.pareja,puesto:x.puesto,texto:x.texto,regla:x.regla,estado:x.estado,fechaLogro:x.fecha_logro}))}}
 
 function start(data){
@@ -798,7 +803,8 @@ function rAdm(){if(!D)return;const v=ADM.view;
   if(v==='nueva')$('#nfChips').innerHTML=[...new Set(D.fechas.map(f=>f.sede).filter(Boolean))].map(x=>`<button class="pick" data-sede="${esc(x)}">${esc(x)}</button>`).join('');
   if(v==='cargar'){const f=ADM.fecha,L=M.filter(m=>m.fecha===f);$('#cfTxt').textContent=f.startsWith('s:')?'Partido suelto (sin fecha) · '+fd(f):'Fecha '+fd(f)+((fsede(f)||ADM.sede)?' · '+(fsede(f)||ADM.sede):'');
     $('#cfN').textContent='Partido '+(Math.max(0,...L.map(m=>m.n))+1);rPick();
-    $('#cList').innerHTML=L.length?[...L].reverse().map((m,i)=>`<div class="arow"><span><b>#${m.n}</b> ${esc(sname(m.g))} ${m.v}-0 ${esc(sname(m.p))}${m.replicas?' · '+m.replicas+' rép.':''}${(D.eventos||[]).filter(e=>e.partido===m.id&&(e.tipo==='hattrick'||e.tipo==='picando')).map(e=>` · <b style="color:var(--amber)">${e.tipo==='hattrick'?'HT':'Picando'} ${esc(sname(e.equipo))}</b> <button class="mini danger" data-delev="${e.id}" style="min-height:30px">×</button>`).join('')}</span><span class="row" style="gap:4px"><button class="mini" data-ht="${m.id}">Hat trick</button><button class="mini" data-pk="${m.id}">Picando</button>${i?'':`<button class="mini danger" data-delp="${m.id}">Deshacer</button>`}</span></div>`).join(''):'<p class="mute">Todavía no hay partidos en esta fecha.</p>'}
+    rFin();
+    $('#cList').innerHTML=L.length?[...L].reverse().map((m,i)=>`<div class="arow"><span><b>#${m.n}</b> ${esc(sname(m.g))} ${m.v}-0 ${esc(sname(m.p))}${m.replicas?' · '+m.replicas+' rép.':''}${(D.eventos||[]).filter(e=>e.partido===m.id&&(e.tipo==='hattrick'||e.tipo==='picando')).map(e=>` · <b style="color:var(--amber)">${e.tipo==='hattrick'?'HT':'Picando'} ${esc(sname(e.equipo))}</b> <button class="mini danger" data-delev="${e.id}" style="min-height:30px">×</button>`).join('')}</span><span class="row" style="gap:4px"><button class="mini" data-ht="${m.id}">Hat trick</button><button class="mini" data-pk="${m.id}">Picando</button><button class="mini" data-edp="${m.id}">Editar</button>${i?'':`<button class="mini danger" data-delp="${m.id}">Deshacer</button>`}</span></div>`).join(''):'<p class="mute">Todavía no hay partidos en esta fecha.</p>'}
   if(v==='mas'){for(const [id,k] of [['#mJug','jug'],['#mPar','par'],['#mObj','obj'],['#mFec','fec']])$(id).hidden=ADM.mas!==k;
     const ps=sel(pls().map(p=>[p.id,p.nombre]),'Elegí jugador');const k1=$('#nP1').value,k2=$('#nP2').value;$('#nP1').innerHTML=ps;$('#nP2').innerHTML=ps;$('#nP1').value=k1;$('#nP2').value=k2;
     const oa=$('#oA').value,os=$('#oS').value;$('#oA').innerHTML=sel(pls().map(p=>[p.id,p.nombre]),'Elegí quién');$('#oA').value=oa;
@@ -809,6 +815,82 @@ function rAdm(){if(!D)return;const v=ADM.view;
     $('#fList').innerHTML=[...D.fechas].sort((a,b)=>a.fecha<b.fecha?1:-1).map(f=>`<div class="arow"><span><b>${fd(f.fecha)}</b>${f.sede?' · '+esc(f.sede):''} · ${f.partidos.length} partidos</span><span class="row" style="gap:4px"><select class="in" data-fig="${esc(f.fecha)}" aria-label="Figura de la fecha" style="min-height:36px;padding:0 6px;flex:0 1 140px"><option value="">Figura: automática</option>${[...new Set(f.partidos.flatMap(p=>[...p.g,...p.p]).filter(x=>!anonG(x)))].map(id=>`<option value="${esc(id)}"${f.figura===id?' selected':''}>Figura: ${esc(nm(id))}</option>`).join('')}</select>${(()=>{if(f.figura)return '';const F=figura(M.filter(m=>m.fecha===f.fecha));return F&&F.ids.length>1?`<span class="mute" style="font-size:12px;color:var(--amber)">Elegí la figura: ${F.names.map(esc).join(' o ')}</span>`:''})()}<button class="mini" data-cargar="${esc(f.fecha)}">Cargar</button><button class="mini danger" data-delf="${esc(f.fecha)}">Borrar</button></span></div>`).join('')||'<p class="mute">Todavía no hay fechas.</p>';
     $('#tEst').textContent=D.finalizado?'El torneo terminó el '+fd(D.finalizado)+'.':'El torneo está en juego.';$('#tFin').textContent=D.finalizado?'Reabrir torneo':'Terminar torneo';delete $('#tFin').dataset.armed}}
 async function run(p,id,ok){try{const r=await p;if(r&&r.error)throw r.error;if(ok)msg(id,ok);reload();return true}catch(e){msg(id,'Error: '+(e.message||e),true);return false}}
+// ---------- Terminar fecha + avisos ----------
+function rFin(){const box=$('#cFinBox');if(!box)return;const f=ADM.fecha;if(!f||String(f).startsWith('s:')){box.innerHTML='';return}
+  const F=D.fechas.find(x=>x.fecha===f);if(!F){box.innerHTML='';return}
+  box.innerHTML=F.terminada?`<div class="arow"><span class="mute"><b>Fecha terminada.</b> Ya no figura en vivo.</span><button class="mini" data-reabrir="${esc(f)}">Reabrir</button></div>`
+    :`<button class="mini danger" data-terminar="${esc(f)}" style="width:100%;min-height:56px;font-size:17px">Terminar fecha</button><p class="mute" style="font-size:13px;text-align:center;margin:6px 0 0">Les avisa a todos que terminó y deja de figurar en vivo.</p>`}
+async function avisar(tipo,fecha){try{const r=await sb.functions.invoke('notificar',{body:{tipo,fecha}});return r.error?null:r.data}catch(_){return null}}
+const avisoTxt=d=>d&&d.total!=null?(d.enviadas?` Aviso enviado a ${d.enviadas} ${d.enviadas===1?'celular':'celulares'}.`:' Todavía nadie activó los avisos.'):' No se pudo mandar el aviso.';
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-terminar],[data-reabrir]');if(!b||!isAdm)return;
+  if(b.dataset.terminar){if(!arm(b))return;const f=b.dataset.terminar;b.disabled=true;
+    const r=await sb.from('fechas').update({terminada:new Date().toISOString()}).eq('fecha',f);if(r.error){b.disabled=false;msg('#cM','Error: '+r.error.message,true);return}
+    await sb.from('config').upsert({clave:'vivo:'+f,valor:null});ADM.liveOn=false;const d=await avisar('fin',f);msg('#cM','Fecha terminada.'+avisoTxt(d));reload()}
+  else{const f=b.dataset.reabrir;b.disabled=true;const r=await sb.from('fechas').update({terminada:null}).eq('fecha',f);if(r.error){b.disabled=false;msg('#cM','Error: '+r.error.message,true);return}msg('#cM','Fecha reabierta: vuelve a figurar en vivo (sin mandar aviso).');reload()}});
+// Avisos (notificaciones push) para los que tienen la app
+const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+async function notiState(){if(!pushOK())return isIOS()&&!standalone()?'ios':'no';if(Notification.permission==='denied')return 'bloq';
+  if(Notification.permission!=='granted')return 'off';try{const r=await navigator.serviceWorker.getRegistration();const s=r&&await r.pushManager.getSubscription();return s?'on':'off'}catch(_){return 'off'}}
+const BELL='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 20.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const BELLON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 20.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+async function rBell(){const b=$('#bell');if(!b)return;const st=await notiState();b.innerHTML=st==='on'?BELLON:BELL;b.classList.toggle('on',st==='on');b.setAttribute('aria-label',st==='on'?'Avisos activados':'Activar avisos de las fechas')}
+async function openBell(){const st=await notiState();const head=t=>`<div class="phead"><div><h2 id="shT">${t}</h2></div><button class="x" data-close aria-label="Cerrar">×</button></div>`;
+  const que='<p>Te llega una notificación cuando <b>arranca una fecha</b> y otra cuando <b>termina</b>.</p>';
+  if(st==='on')return open(head('Avisos activados')+`<div class="okbox">Listo, ya tenés los avisos activados en este celu.</div>`+que);
+  if(st==='ios')return open(head('Activá los avisos')+que+`<p>En iPhone los avisos funcionan solo si la app está en tu pantalla de inicio. Agregala, abrila desde el ícono y tocá de nuevo la campanita.</p><p><button class="btn" type="button" id="bellInst" style="width:100%;min-height:52px">Cómo agregarla al inicio</button></p>`);
+  if(st==='no')return open(head('Avisos')+`<p>Este navegador no permite notificaciones. Probá abriendo la app desde Chrome (Android) o desde el ícono del inicio (iPhone).</p>`);
+  if(st==='bloq')return open(head('Avisos bloqueados')+que+`<p>Bloqueaste las notificaciones para esta app. Para activarlas, entrá a los ajustes del celu, buscá la app (o el navegador) y permití las notificaciones. Después tocá de nuevo la campanita.</p>`);
+  open(head('Activá los avisos')+que+`<p><button class="big" type="button" id="bellGo" style="width:100%;min-height:64px;font-size:26px">Activar avisos</button></p><p id="bellM" class="mute" role="status"></p>`)}
+async function suscribir(){const m=t=>{const x=$('#bellM');if(x)x.textContent=t};try{m('Activando…');
+  const reg=await navigator.serviceWorker.register('sw.js');const perm=await Notification.requestPermission();if(perm!=='granted'){m('No diste permiso para las notificaciones.');rBell();return}
+  let pub=D.vapid;if(!pub){const r=await sb.functions.invoke('notificar',{body:{tipo:'clave'}});pub=r.data&&r.data.publicKey}if(!pub)throw new Error('no hay clave');
+  await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(pub)});
+  const r=await sb.from('push_subs').insert({endpoint:sub.endpoint,sub:sub.toJSON()});if(r.error&&r.error.code!=='23505')throw r.error;
+  await rBell();open(`<div class="phead"><div><h2 id="shT">Avisos activados</h2></div><button class="x" data-close aria-label="Cerrar">×</button></div><div class="okbox">Listo. Te va a llegar un aviso cuando arranque y cuando termine cada fecha.</div>`)}catch(err){m('No se pudo activar: '+(err.message||err))}}
+document.addEventListener('click',e=>{if(e.target.closest('#bell'))openBell();else if(e.target.closest('#bellGo'))suscribir();else if(e.target.closest('#bellInst')){close();openInst()}});
+// ---------- Editar un partido ya cargado ----------
+var ED=null;
+function openEdit(id){const m=M.find(x=>x.id===id);if(!m)return;
+  ED={id,n:m.n,g:[...m.g],p:[...m.p],v:m.v,rep:m.replicas||0,nota:m.nota||'',t:{...(m.tiros||{})}};rEdit(true)}
+function edOpts(cur){const ck=key(cur);const pares=Object.values(PA).filter(P=>P.j&&P.j.length===2&&!P.agg),sol=Object.values(PL).filter(P=>!P.agg);
+  const o=(ids,txt)=>`<option value="${esc(ids.join('+'))}" ${key(ids)===ck?'selected':''}>${esc(txt)}</option>`;
+  const known=pares.some(P=>key(P.j)===ck)||(cur.length===1&&sol.some(P=>P.id===cur[0]));
+  return `${known?'':o(cur,sname(cur))}<optgroup label="Parejas">${pares.sort((a,b)=>pName(a.k).localeCompare(pName(b.k))).map(P=>o(P.j,pName(P.k))).join('')}</optgroup><optgroup label="1 contra 1">${sol.sort((a,b)=>a.nombre.localeCompare(b.nombre)).map(P=>o([P.id],P.nombre)).join('')}</optgroup>`}
+function rEdit(first){const E=ED;const ids=[...E.g,...E.p].filter(x=>!anonG(x));
+  for(const k of Object.keys(E.t))if(!ids.includes(k))delete E.t[k];
+  const cnt=(id)=>`<div class="arow" style="padding:6px 0"><span style="font-weight:700">${esc(nm(id))}</span><span class="row" style="gap:6px;align-items:center"><button class="mini" style="min-width:44px;min-height:44px;font-size:20px" data-edt="${esc(id)}" data-d="-1" aria-label="Un vaso menos para ${esc(nm(id))}">−</button><b style="min-width:28px;text-align:center;font-size:18px">${E.t[id]||0}</b><button class="mini" style="min-width:44px;min-height:44px;font-size:20px" data-edt="${esc(id)}" data-d="1" aria-label="Un vaso más para ${esc(nm(id))}">+</button></span></div>`;
+  const pn=$('#panel'),sc=pn.scrollTop,fa=document.activeElement,fk=fa&&pn.contains(fa)?[...fa.attributes].filter(a=>a.name.startsWith('data-ed')||a.name==='data-d').map(a=>`[${a.name}="${CSS&&CSS.escape?CSS.escape(a.value):a.value}"]`).join(''):'';
+  (first?open:h=>{pn.innerHTML=h;pn.scrollTop=sc;const f=fk&&pn.querySelector(fk);if(f)f.focus()})(`<div class="phead"><div><h2 id="shT">Editar partido #${E.n}</h2><div class="mute">Cambiá lo que haga falta y tocá Guardar.</div></div><button class="x" data-close aria-label="Cerrar">×</button></div>
+   <h4 style="margin:14px 0 6px">Equipos</h4>
+   <label class="mute" style="font-size:13px">Ganador</label><select class="sel" data-eds="g" style="width:100%;min-height:48px;margin:4px 0 10px">${edOpts(E.g)}</select>
+   <label class="mute" style="font-size:13px">Perdedor</label><select class="sel" data-eds="p" style="width:100%;min-height:48px;margin:4px 0 6px">${edOpts(E.p)}</select>
+   <button class="mini" data-edswap="1" style="width:100%;min-height:44px">⇅ Ganó el otro (dar vuelta el resultado)</button>
+   <h4 style="margin:16px 0 6px">Vasos que le quedaron al ganador</h4>
+   <div class="g4" style="grid-template-columns:repeat(6,minmax(0,1fr))">${[1,2,3,4,5,6].map(n=>`<button class="mini" data-edv="${n}" aria-pressed="${E.v===n}" style="${E.v===n?'background:var(--red);color:#fff;border-color:var(--red)':''}">${n}</button>`).join('')}</div>
+   <h4 style="margin:16px 0 2px">Vasos que metió cada uno</h4><p class="mute" style="font-size:13px;margin:0 0 4px">Dejalo en 0 si ese partido no lo anotaste vaso por vaso.</p>
+   ${ids.map(cnt).join('')}
+   <h4 style="margin:16px 0 6px">Réplicas</h4>
+   <div class="row" style="gap:8px;align-items:center"><button class="mini" style="min-width:44px;min-height:44px;font-size:20px" data-edr="-1" aria-label="Una réplica menos">−</button><b style="font-size:18px;min-width:28px;text-align:center">${E.rep}</b><button class="mini" style="min-width:44px;min-height:44px;font-size:20px" data-edr="1" aria-label="Una réplica más">+</button></div>
+   <h4 style="margin:16px 0 6px">Nota</h4><input class="sel" data-edn="1" value="${esc(E.nota)}" maxlength="140" style="width:100%;min-height:44px" placeholder="Opcional">
+   <p id="edM" class="mute" role="status" style="min-height:20px"></p>
+   <button class="big" data-edsave="1" style="width:100%;min-height:64px;font-size:26px">Guardar cambios</button>
+   <p style="margin-top:14px"><button class="mini danger" data-eddel="1" style="width:100%;min-height:44px">Borrar este partido</button></p>`)}
+sheet.addEventListener('input',e=>{if(ED&&e.target.matches('[data-edn]'))ED.nota=e.target.value});
+sheet.addEventListener('change',e=>{if(!ED)return;const t=e.target;if(t.matches('[data-eds]')){ED[t.dataset.eds]=t.value.split('+');rEdit()}});
+sheet.addEventListener('click',async e=>{if(!ED)return;const b=e.target.closest('button');if(!b||!$('#panel').contains(b))return;const E=ED;
+  if(b.dataset.edswap){[E.g,E.p]=[E.p,E.g];rEdit()}
+  else if(b.dataset.edv){E.v=+b.dataset.edv;rEdit()}
+  else if(b.dataset.edt){const id=b.dataset.edt;E.t[id]=Math.max(0,Math.min(6,(E.t[id]||0)+ +b.dataset.d));rEdit()}
+  else if(b.dataset.edr){E.rep=Math.max(0,E.rep+ +b.dataset.edr);rEdit()}
+  else if(b.dataset.edsave){const em=t=>{$('#edM').textContent=t;$('#edM').style.color='var(--red)'};
+    if(!E.g.length||!E.p.length)return em('Falta elegir un equipo.');if(E.g.some(x=>E.p.includes(x)))return em('Un jugador no puede estar en los dos equipos.');
+    if(!(E.v>=1&&E.v<=6))return em('Elegí cuántos vasos le quedaron al ganador.');
+    const tiros={};for(const [id,c] of Object.entries(E.t))if(c>0&&!anonG(id))tiros[id]=c;
+    b.disabled=true;try{const r=await sb.from('partidos').update({g:E.g,p:E.p,v:E.v,replicas:E.rep,nota:E.nota.trim()||null,tiros:Object.keys(tiros).length?tiros:null}).eq('id',E.id);if(r.error)throw r.error;
+      ED=null;close();msg('#cM','Partido #'+E.n+' corregido.');reload()}catch(err){b.disabled=false;em('Error: '+(err.message||err))}}
+  else if(b.dataset.eddel){if(!arm(b))return;b.disabled=true;try{await sb.from('eventos').delete().eq('partido_id',E.id);const r=await sb.from('partidos').delete().eq('id',E.id);if(r.error)throw r.error;ED=null;close();msg('#cM','Partido #'+E.n+' borrado.');reload()}catch(err){b.disabled=false;$('#edM').textContent='Error: '+(err.message||err)}}});
 function arm(b){if(b.dataset.armed)return true;b.dataset.armed=1;const t=b.textContent;b.textContent='¿Seguro? Tocá de nuevo';setTimeout(()=>{if(b.isConnected&&b.dataset.armed){delete b.dataset.armed;b.textContent=t}},3500);return false}
 function setAdm(session){isAdm=!!session;$('#tabAdm').hidden=!isAdm;$('#admIn').textContent=isAdm?'Ir al panel de admin':'Entrar como admin';$('#admWho').textContent=isAdm?(session.user.email||''):'';
   document.querySelectorAll('[data-delpost]').forEach(b=>b.hidden=!isAdm);if(isAdm&&D)rAdm();if(!isAdm&&location.hash==='#admin')location.hash='#fechas'}
@@ -852,7 +934,7 @@ function wireAdm(){if(!sb)return;
   $('#goSeguir').addEventListener('click',()=>{const lf=lastFecha();if(lf)goCargar(lf)});
   $('#nfOk').addEventListener('click',async()=>{const f=$('#nfD').value,l=$('#nfL').value.trim();if(!f)return msg('#nfM','Elegí el día.',true);if(!l)return msg('#nfM','Poné dónde se juega.',true);
     if(D.fechas.some(x=>x.fecha===f)){goCargar(f,l);msg('#cM','Esa fecha ya existía: seguís cargando ahí.');return}
-    $('#nfOk').disabled=true;const ok=await run(sb.from('fechas').insert({fecha:f,sede:l}),'#nfM');$('#nfOk').disabled=false;if(ok)goCargar(f,l)});
+    $('#nfOk').disabled=true;const ok=await run(sb.from('fechas').insert({fecha:f,sede:l}),'#nfM');$('#nfOk').disabled=false;if(ok){goCargar(f,l);avisar('inicio',f).then(d=>msg('#cM','Fecha creada.'+avisoTxt(d)))}});
   document.querySelector('#v-admin').addEventListener('change',e=>{if(e.target.dataset.fig!==undefined){run(sb.from('fechas').update({figura:e.target.value||null}).eq('fecha',e.target.dataset.fig),'#fM','Figura guardada.');return}if(e.target.matches('[data-pick],[data-np1],[data-np2]')){ADM.liveOn=true;const s=e.target.dataset.pick||e.target.dataset.np1||e.target.dataset.np2;LIVE[s]={left:6,by:{}};LIVE.hist=LIVE.hist.filter(h=>h.s!==s);rPick()}});
   $('#lvUndo').addEventListener('click',()=>{const h=LIVE.hist.pop();if(!h)return;LIVE[h.s].left++;LIVE[h.s].by[h.id]--;const w=h.s;if(LIVE[w].left===1){sideEl('A').querySelector('[data-cup]').value='';sideEl('B').querySelector('[data-cup]').value=''}rLive()});
   $('#cSave').addEventListener('click',async()=>{const f=ADM.fecha;const A=sidePlayers('A'),B=sidePlayers('B');
@@ -891,6 +973,7 @@ function wireAdm(){if(!sb)return;
     else if(b.dataset.htsave){const m=M.find(x=>x.id===+b.dataset.htsave);if(!m)return;const eq=b.dataset.side==='0'?m.g:m.p;close();run(sb.from('eventos').insert({fecha:m.suelto?null:m.fecha,partido_id:m.id,tipo:'hattrick',equipo:eq}),'#cM','Hat trick de '+sname(eq)+' guardado.')}
     else if(b.dataset.delev){if(arm(b))run(sb.from('eventos').delete().eq('id',+b.dataset.delev),'#cM','Evento borrado.')}
     else if(b.dataset.delf){if(arm(b))run(sb.from('fechas').delete().eq('fecha',b.dataset.delf),'#fM','Fecha borrada.')}
+    else if(b.dataset.edp){openEdit(+b.dataset.edp)}
     else if(b.dataset.delp){if(arm(b))run(sb.from('partidos').delete().eq('id',+b.dataset.delp),'#cM','Partido deshecho.')}
     else if(b.dataset.delo){if(arm(b))run(sb.from('objetivos').delete().eq('id',+b.dataset.delo),'#oM','Objetivo borrado.')}
     else if(b.dataset.ost){run(sb.from('objetivos').update({estado:b.dataset.v,fecha_logro:b.dataset.v==='logrado'?today():null}).eq('id',+b.dataset.ost),'#oM','Objetivo actualizado.')}
