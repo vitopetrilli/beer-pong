@@ -545,7 +545,7 @@ function figura(L){const S={};if(!L.length)return null;
 function vivoBox(f,L){const v=(D.vivo||{})[f],lastN=Math.max(0,...L.map(m=>m.n));
   const side=ids=>esc(sname(ids));
   if(v&&v.a&&v.b&&v.n>lastN&&Date.now()-(v.t||0)<3*3600e3){const c=(v.ca||0)+(v.cb||0)>0;
-    const an=anotOf(f);return `<div class="vivo" role="status"><div class="vvh"><span class="vvdot" aria-hidden="true"></span>EN VIVO · PARTIDO ${v.n}${an?` · <span style="color:var(--amber)">Anota: ${esc(an.nombre)}</span>`:''}</div><div class="vvm"><span class="vvt">${side(v.a)}</span>${c?`<span class="vvsc" aria-label="${v.ca} a ${v.cb} en vasos metidos">${v.ca} – ${v.cb}</span>`:'<span class="vvx">vs</span>'}<span class="vvt">${side(v.b)}</span></div>${c?'<div class="vvf">Vasos metidos</div>':''}${anotBtn(f)}</div>`}
+    const an=anotOf(f);return `<div class="vivo" role="status"><div class="vvh"><span class="vvdot" aria-hidden="true"></span>EN VIVO · PARTIDO ${v.n}${an?` · <span style="color:var(--amber)">Anota: ${an.admin?'el admin':esc(an.nombre)}</span>`:''}</div><div class="vvm"><span class="vvt">${side(v.a)}</span>${c?`<span class="vvsc" aria-label="${v.ca} a ${v.cb} en vasos metidos">${v.ca} – ${v.cb}</span>`:'<span class="vvx">vs</span>'}<span class="vvt">${side(v.b)}</span></div>${c?'<div class="vvf">Vasos metidos</div>':''}${anotBtn(f)}</div>`}
   const nx=nextMatch(f);if(!nx)return soyAnot(f)?`<div class="vivo prox">${anotBtn(f)}</div>`:'';const last=L[L.length-1];
   const sub=last&&last.g.length===2&&key(last.g)===nx[0]?`${esc(kName(nx[0]))} le ganó ${last.v}-0 a ${side(last.p)} y sigue en la mesa`:'';
   return `<div class="vivo prox" role="status"><div class="vvh">${L.length?'PRÓXIMO PARTIDO':'PRIMER PARTIDO'}</div><div class="vvm"><span class="vvt">${esc(kName(nx[0]))}</span><span class="vvx">vs</span><span class="vvt">${esc(kName(nx[1]))}</span></div>${sub?`<div class="vvf">${sub}</div>`:''}${soyAnot(f)?anotBtn(f):''}</div>`}
@@ -778,12 +778,13 @@ function liveWinner(){return LIVE.A.left===0?'A':LIVE.B.left===0?'B':null}
 let VIVO_T=null,VIVO_LAST;
 function pushVivo(){clearTimeout(VIVO_T);VIVO_T=setTimeout(()=>{const f=ADM.fecha;if(!isAdm||!f||String(f).startsWith('s:'))return;
   const a=sidePlayers('A'),b=sidePlayers('B');const n=Math.max(0,...M.filter(m=>m.fecha===f).map(m=>m.n))+1;
-  const an=anotOf(f);const sv=(D.vivo||{})[f];if(an&&sv&&sv.a&&key(sv.a)===key(a)&&key(sv.b)===key(b)&&ADM.view==='cargar')return;
+  const an=anotOf(f);const sv=(D.vivo||{})[f];if(an&&!an.admin&&sv&&sv.a&&key(sv.a)===key(a)&&key(sv.b)===key(b)&&ADM.view==='cargar')return;
   const v=ADM.view==='cargar'&&(ADM.liveOn||an)&&a.length&&b.length?{a,b,ca:6-LIVE.A.left,cb:6-LIVE.B.left,ta:LIVE.A.by,tb:LIVE.B.by,n,t:Date.now()}:null;
   const js=f+JSON.stringify(v&&{...v,t:0});if(js===VIVO_LAST)return;VIVO_LAST=js;sb.from('config').upsert({clave:'vivo:'+f,valor:v}).then(()=>{},()=>{})},350)}
-function rLive(){syncAnot();pushVivo();const w=liveWinner();const an=ADM.fecha&&!String(ADM.fecha).startsWith('s:')?anotOf(ADM.fecha):null;for(const s of ['A','B']){const ids=sidePlayers(s),box=document.querySelector(`[data-live="${s}"]`);if(!box)continue;
+function rLive(){syncAnot();pushVivo();const w=liveWinner();const an0=ADM.fecha&&!String(ADM.fecha).startsWith('s:')?anotOf(ADM.fecha):null;const an=an0&&!an0.admin?an0:null;for(const s of ['A','B']){const ids=sidePlayers(s),box=document.querySelector(`[data-live="${s}"]`);if(!box)continue;
     box.innerHTML=ids.length?`<span class="lh">${an?'Vasos que anota '+esc(an.nombre)+':':'O vaso por vaso: ¿quién embocó?'}</span><div class="lb">${ids.map(id=>`<button class="sh" data-shot="${s}" data-pid="${esc(id)}" ${w||an?'disabled':''}>${esc(nm(id))}<small>${LIVE[s].by[id]||0} vasos</small></button>`).join('')}</div><div class="left${LIVE[s].left===0?' done':''}">${LIVE[s].left===0?'¡Ganaron!':'Faltan '+LIVE[s].left}</div>`:''}
-  const ab=$('#anotAdm');if(ab)ab.innerHTML=an?`<div class="arow"><span><b style="color:var(--amber)">Anota: ${esc(an.nombre)}</b><br><span class="mute" style="font-size:13px">Desde su celu. Vos confirmás al guardar.</span></span><button class="mini danger" data-anotkick="${esc(ADM.fecha)}">Sacarle el control</button></div>`:'';
+  const ab=$('#anotAdm');if(ab)ab.innerHTML=an0?(an0.admin?`<div class="arow"><span><b style="color:var(--amber)">Estás anotando vos</b><br><span class="mute" style="font-size:13px">${esc(an0.nombre)} quedó en pausa.</span></span><button class="mini" data-anotdev="${esc(ADM.fecha)}" style="min-height:44px">Dejar de anotar</button></div>`
+    :`<div class="arow"><span><b style="color:var(--amber)">Anota: ${esc(an0.nombre)}</b><br><span class="mute" style="font-size:13px">Desde su celu. Vos confirmás al guardar.</span></span><span class="row" style="gap:6px"><button class="mini" data-anotyo="${esc(ADM.fecha)}" style="min-height:44px">Anotar yo</button><button class="mini danger" data-anotkick="${esc(ADM.fecha)}">Sacar</button></span></div>`):'';
   const any=LIVE.hist.length>0;$('#lvBar').hidden=!any;$('#lvMsg').textContent=w?('Ganó '+sname(sidePlayers(w))+' '+LIVE[w==='A'?'B':'A'].left+'-0. Tocá Guardar.'):''}
 function prefillNext(){const f=ADM.fecha;if(ADM.waitNext){if(Math.max(0,...M.filter(m=>m.fecha===f).map(m=>m.n))<ADM.waitNext){$('#cNext').hidden=true;return}ADM.waitNext=0}ADM.nx=ADM.modo==='2v2'&&f&&!String(f).startsWith('s:')?nextMatch(f):null;const box=$('#cNext');
   if(!ADM.nx){box.hidden=true;return}box.hidden=false;box.innerHTML=`<small>PRÓXIMO PARTIDO</small><b>${esc(kName(ADM.nx[0]))}</b> vs <b>${esc(kName(ADM.nx[1]))}</b>`;
@@ -859,6 +860,7 @@ document.addEventListener('click',e=>{if(e.target.closest('#bell'))openBell();el
 // ---------- Anotador de vasos (cualquiera con la app, uno solo a la vez) ----------
 const DEV=(()=>{try{let d=localStorage.getItem('bp_dev');if(!d){d=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now());localStorage.setItem('bp_dev',d)}return d}catch(_){return 'tmp'+String(Math.random()).slice(2)+Date.now()}})();
 const anotOf=f=>{const a=(D.anot||{})[f];return a&&Date.now()-Date.parse(a.ping)<3*60e3?a:null};
+const anotAdmin=f=>{const a=anotOf(f);return !!a&&!!a.admin};
 const soyAnot=f=>{const a=(D.anot||{})[f];return !!a&&a.dev===DEV};
 const vivoDe=f=>{const v=(D.vivo||{})[f];if(!v||!v.a||!v.b)return null;const lastN=Math.max(0,...M.filter(m=>m.fecha===f).map(m=>m.n));return v.n>lastN?v:null};
 const fechaViva=()=>{const F=[...D.fechas].sort((a,b)=>a.fecha<b.fecha?1:-1).find(f=>enVivoF(f.fecha)||(!f.terminada&&!f.partidos.length&&f.fecha>=today()));return F?F.fecha:null};
@@ -878,7 +880,8 @@ function rAnot(first){const f=ANOT.f;if(!f)return;const pn=$('#panel');const sc=
       <label class="mute" for="anNom" style="display:block;margin-top:12px;font-size:13px">O escribí tu nombre</label><input class="in" id="anNom" maxlength="30" value="${esc(last)}" style="width:100%;min-height:48px">
       <p><button class="big" data-anotgo="1" style="width:100%;min-height:60px;font-size:24px;margin-top:12px">Empezar a anotar</button></p>`}}
   else{const v=vivoDe(f);
-    if(!v)h=head('Anotando')+`<div class="okbox">Sos el anotador de la fecha.</div><p style="margin-top:12px">Esperando que el admin cargue el próximo partido… Apenas lo cargue te aparecen los jugadores acá.</p>`;
+    if(anotAdmin(f))h=head('Anotando')+`<div class="okbox" style="background:#4a3510;color:#ffe2a8">Ahora anota el admin. Cuando termine, seguís vos desde donde quedó.</div>`+(v?`<p style="margin-top:12px">${esc(sname(v.a))} <b>${v.ca||0}</b> – <b>${v.cb||0}</b> ${esc(sname(v.b))}</p>`:'');
+    else if(!v)h=head('Anotando')+`<div class="okbox">Sos el anotador de la fecha.</div><p style="margin-top:12px">Esperando que el admin cargue el próximo partido… Apenas lo cargue te aparecen los jugadores acá.</p>`;
     else{const fin=(v.ca||0)>=6||(v.cb||0)>=6;
       const side=(ids,by,c,lbl)=>`<div style="flex:1 1 0;min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sname(ids))}</b><span style="font-family:Anton,Impact,sans-serif;font-size:28px">${c||0}</span></div>
         ${ids.map(id=>`<button class="big" data-anotv="${esc(id)}" data-lado="${lbl}" ${fin?'disabled':''} style="width:100%;min-height:68px;font-size:22px;margin-top:8px;flex-direction:column;gap:0">${esc(nm(id))}<small style="font-size:14px;font-family:inherit;opacity:.85">${(by||{})[id]||0} ${((by||{})[id]||0)===1?'vaso':'vasos'}</small></button>`).join('')}</div>`;
@@ -905,7 +908,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-anot
 // Mantiene el lugar del anotador mientras tiene la app abierta (cada 60 s)
 setInterval(()=>{const f=fechaViva();if(f&&soyAnot(f)&&!document.hidden)rpc('anotador_tomar',{p_fecha:f,p_nombre:D.anot[f].nombre,p_dev:DEV}).catch(()=>{})},60e3);
 // Admin: los vasos del anotador mandan; antes de guardar, confirmar el resultado
-function syncAnot(){const f=ADM.fecha;if(!f||String(f).startsWith('s:')||!anotOf(f)||ADM.confirming)return false;const v=(D.vivo||{})[f];if(!v||!v.a||!v.b)return false;
+function syncAnot(){const f=ADM.fecha;if(!f||String(f).startsWith('s:')||!anotOf(f)||anotAdmin(f)||ADM.confirming)return false;const v=(D.vivo||{})[f];if(!v||!v.a||!v.b)return false;
   if(key(v.a)!==key(sidePlayers('A'))||key(v.b)!==key(sidePlayers('B')))return false;
   LIVE.A={left:6-(v.ca||0),by:{...(v.ta||{})}};LIVE.B={left:6-(v.cb||0),by:{...(v.tb||{})}};LIVE.hist=[];ADM.anotUsed=true;
   const w=liveWinner();if(w){const o=w==='A'?'B':'A';sideEl(w).querySelector('[data-cup]').value=LIVE[o].left;sideEl(o).querySelector('[data-cup]').value=0}return true}
@@ -918,10 +921,13 @@ function openConfirm(){ADM.confirming=true;const A=sidePlayers('A'),B=sidePlayer
     <h4 style="margin:14px 0 4px">${esc(sname(B))} · ${tot('B')}</h4>${B.map(id=>row('B',id)).join('')}
     <p><button class="big" data-cfok="1" ${w?'':'disabled'} style="width:100%;min-height:64px;font-size:24px;margin-top:12px">Confirmar y guardar</button></p>`;
   const pn=$('#panel');if($('#sheet').classList.contains('open')&&pn.querySelector('[data-cfok]')){const sc=pn.scrollTop;pn.innerHTML=h;pn.scrollTop=sc}else open(h)}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-cf],[data-cfok],[data-anotkick]');if(!b||!isAdm)return;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-cf],[data-cfok],[data-anotkick],[data-anotyo],[data-anotdev]');if(!b||!isAdm)return;
   if(b.dataset.cf){const s=b.dataset.cf,id=b.dataset.pid,d=+b.dataset.d,o=s==='A'?'B':'A';const c=(LIVE[s].by[id]||0)+d;if(c<0||(d>0&&LIVE[s].left<=0))return;
     LIVE[s].by[id]=c;LIVE[s].left-=d;['A','B'].forEach(x=>sideEl(x).querySelector('[data-cup]').value='');const w=liveWinner();if(w){const q=w==='A'?'B':'A';sideEl(w).querySelector('[data-cup]').value=LIVE[q].left;sideEl(q).querySelector('[data-cup]').value=0}openConfirm();return}
   if(b.dataset.cfok){ADM.confirmOK=true;close();$('#cSave').click();return}
+  if(b.dataset.anotyo||b.dataset.anotdev){const f=b.dataset.anotyo||b.dataset.anotdev,on=!!b.dataset.anotyo;b.disabled=true;const setF=()=>{if(D.anot&&D.anot[f])D.anot[f].admin=on};if(on)setF();if(on){ADM.liveOn=true;ADM.anotUsed=true}VIVO_LAST=null;
+    const go=()=>sb.from('anotador').update({admin:on}).eq('fecha',f).then(()=>{msg('#cM',on?'Ahora anotás vos. El anotador quedó en pausa.':'Listo, sigue anotando '+((D.anot[f]||{}).nombre||'el anotador')+'.');reload()});
+    if(on){go();rLive()}else{pushVivo();setTimeout(()=>{setF();go()},500)}return}
   if(b.dataset.anotkick){b.disabled=true;sb.from('anotador').delete().eq('fecha',b.dataset.anotkick).then(()=>{msg('#cM','Listo: ya no anota nadie. Podés anotar vos o puede entrar otro.');reload()})}});
 // ---------- Editar un partido ya cargado ----------
 var ED=null;
