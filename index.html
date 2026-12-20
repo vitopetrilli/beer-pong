@@ -326,6 +326,7 @@ h4{margin:22px 0 6px;font-size:13px;color:var(--mute);font-weight:600}
         <div class="np" data-np="B" hidden><select class="in" data-np1="B" aria-label="Jugador 1"></select><select class="in" data-np2="B" aria-label="Jugador 2"></select></div>
         <span class="sl2">Vasos que le quedaron</span><input class="cup" type="number" inputmode="numeric" min="0" max="6" data-cup="B" aria-label="Vasos del equipo 2"><div class="live" data-live="B"></div></div>
     </div>
+    <div id="anotAdm"></div>
     <div class="row" id="lvBar" hidden style="justify-content:space-between"><span class="mute" id="lvMsg" style="font-weight:700"></span><button class="mini" id="lvUndo">↺ Deshacer último vaso</button></div>
     <details class="extra"><summary>Réplicas o nota (opcional)</summary><div class="row"><div style="flex:1 1 110px"><label for="cR">Réplicas</label><input class="in" type="number" inputmode="numeric" id="cR" min="0" max="50" value="0"></div><div style="flex:3 1 180px"><label for="cN">Nota</label><input class="in" id="cN" maxlength="80"></div></div></details>
     <button class="big" id="cSave">Guardar partido</button>
@@ -544,10 +545,10 @@ function figura(L){const S={};if(!L.length)return null;
 function vivoBox(f,L){const v=(D.vivo||{})[f],lastN=Math.max(0,...L.map(m=>m.n));
   const side=ids=>esc(sname(ids));
   if(v&&v.a&&v.b&&v.n>lastN&&Date.now()-(v.t||0)<3*3600e3){const c=(v.ca||0)+(v.cb||0)>0;
-    return `<div class="vivo" role="status"><div class="vvh"><span class="vvdot" aria-hidden="true"></span>EN VIVO · PARTIDO ${v.n}</div><div class="vvm"><span class="vvt">${side(v.a)}</span>${c?`<span class="vvsc" aria-label="${v.ca} a ${v.cb} en vasos metidos">${v.ca} – ${v.cb}</span>`:'<span class="vvx">vs</span>'}<span class="vvt">${side(v.b)}</span></div>${c?'<div class="vvf">Vasos metidos</div>':''}</div>`}
-  const nx=nextMatch(f);if(!nx)return '';const last=L[L.length-1];
+    const an=anotOf(f);return `<div class="vivo" role="status"><div class="vvh"><span class="vvdot" aria-hidden="true"></span>EN VIVO · PARTIDO ${v.n}${an?` · <span style="color:var(--amber)">Anota: ${esc(an.nombre)}</span>`:''}</div><div class="vvm"><span class="vvt">${side(v.a)}</span>${c?`<span class="vvsc" aria-label="${v.ca} a ${v.cb} en vasos metidos">${v.ca} – ${v.cb}</span>`:'<span class="vvx">vs</span>'}<span class="vvt">${side(v.b)}</span></div>${c?'<div class="vvf">Vasos metidos</div>':''}${anotBtn(f)}</div>`}
+  const nx=nextMatch(f);if(!nx)return soyAnot(f)?`<div class="vivo prox">${anotBtn(f)}</div>`:'';const last=L[L.length-1];
   const sub=last&&last.g.length===2&&key(last.g)===nx[0]?`${esc(kName(nx[0]))} le ganó ${last.v}-0 a ${side(last.p)} y sigue en la mesa`:'';
-  return `<div class="vivo prox" role="status"><div class="vvh">${L.length?'PRÓXIMO PARTIDO':'PRIMER PARTIDO'}</div><div class="vvm"><span class="vvt">${esc(kName(nx[0]))}</span><span class="vvx">vs</span><span class="vvt">${esc(kName(nx[1]))}</span></div>${sub?`<div class="vvf">${sub}</div>`:''}</div>`}
+  return `<div class="vivo prox" role="status"><div class="vvh">${L.length?'PRÓXIMO PARTIDO':'PRIMER PARTIDO'}</div><div class="vvm"><span class="vvt">${esc(kName(nx[0]))}</span><span class="vvx">vs</span><span class="vvt">${esc(kName(nx[1]))}</span></div>${sub?`<div class="vvf">${sub}</div>`:''}${soyAnot(f)?anotBtn(f):''}</div>`}
 function rF(){const fs=[...D.fechas].sort((a,b)=>a.fecha<b.fecha?1:-1);
   $('#fOut').innerHTML=fs.length?fs.map((f,ix)=>{const L=M.filter(m=>m.fecha===f.fecha);const T=fTable(L,false,f.fecha);const F=figura(L,T);const top=topEvent(f.fecha);const evs=EV.filter(e=>e.fecha===f.fecha);
     const figTxt=f.figura?nm(f.figura):F?lst(F.names):'';
@@ -567,7 +568,7 @@ function rE(){const L=exMode==='j'?Object.values(PL).map(p=>({n:p.nombre,s:p.st}
 
 const sheet=$('#sheet');let lastF=null;
 function open(h){lastF=document.activeElement;$('#panel').innerHTML=h;sheet.classList.add('open');$('#panel').scrollTop=0;$('#panel .x').focus()}
-function close(){if(typeof stopRP==='function')stopRP();ED=null;RP=null;sheet.classList.remove('open');lastF&&lastF.focus()}
+function close(){if(typeof stopRP==='function')stopRP();ED=null;if(typeof ADM!=='undefined'&&ADM.confirming&&!ADM.confirmOK){ADM.confirming=false;setTimeout(()=>{try{rLive()}catch(_){}},0)}if(typeof ANOT!=='undefined')ANOT.ask=null;RP=null;sheet.classList.remove('open');lastF&&lastF.focus()}
 sheet.addEventListener('click',e=>{if(e.target===sheet||e.target.closest('[data-close]'))close()});
 sheet.addEventListener('click',e=>{const b=e.target.closest('[data-fichap]');if(b){const k=b.dataset.fichap;close();openP(k)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet.classList.contains('open'))close()});
@@ -722,10 +723,11 @@ const SB_URL='https://eudjevssfilucufigrru.supabase.co',SB_KEY='sb_publishable_r
 const sb=window.supabase?window.supabase.createClient(SB_URL,SB_KEY):null;
 let RAW=null,isAdm=false,wired=false;
 async function q(t,o){const r=await sb.from(t).select('*').order(o||'creado',{ascending:true});if(r.error)throw r.error;return r.data}
-async function loadAll(){const [j,p,f,m,o,c,ev]=await Promise.all([q('jugadores'),q('parejas'),q('fechas','fecha'),q('partidos','n'),q('objetivos'),q('config','clave'),q('eventos').catch(()=>[])]);
+async function loadAll(){const [j,p,f,m,o,c,ev,an]=await Promise.all([q('jugadores'),q('parejas'),q('fechas','fecha'),q('partidos','n'),q('objetivos'),q('config','clave'),q('eventos').catch(()=>[]),q('anotador').catch(()=>[])]);
   RAW={j,p,f,m,o,c,ev};const fin=(c.find(x=>x.clave==='finalizado')||{}).valor||null;
   return {torneo:'Torneo de Verano',finalizado:fin,jugadores:j.map(x=>({id:x.id,nombre:x.nombre,alias:x.alias||[],inv:!!x.invitado})),parejas:p.map(x=>({id:x.id,j:x.j,nombre:x.nombre})),
     sueltos:[...new Set(m.filter(y=>!y.fecha&&y.dia).map(y=>y.dia))].sort().map(d=>({dia:d,partidos:m.filter(y=>!y.fecha&&y.dia===d).sort((a,b)=>a.n-b.n||(a.creado<b.creado?-1:1)).map(y=>({id:y.id,g:y.g,p:y.p,v:y.v,nota:y.nota,replicas:y.replicas||0,tiros:y.tiros||null,n:y.n,creado:y.creado}))})),
+    anot:Object.fromEntries((an||[]).map(x=>[x.fecha,x])),
     vapid:(c.find(x=>x.clave==='vapid_pub')||{}).valor||null,
     vivo:Object.fromEntries(c.filter(x=>String(x.clave).startsWith('vivo:')&&x.valor).map(x=>[x.clave.slice(5),x.valor])),
     sorteos:Object.fromEntries(c.filter(x=>String(x.clave).startsWith('sorteo:')&&x.valor).map(x=>[x.clave.slice(7),x.valor])),
@@ -738,6 +740,8 @@ function start(data){
   D=data;PL={};PA={};M=[];nPar=0;build();calcEV();
   fillSel();for(const i in keep){const el=$('#'+i);if(keep[i]&&[...el.options].some(o=>o.value===keep[i]))el.value=keep[i]}
   rJ();rP();rDP();rDJ();rF();rEV();rG();if(isAdm)rAdm();fillYo();
+  if(typeof ANOT!=='undefined'&&ANOT.f&&sheet.classList.contains('open')&&$('#panel [data-anotsoltar]'))rAnot();
+  if(isAdm&&ADM.confirming&&sheet.classList.contains('open')&&$('#panel [data-cfok]'))openConfirm();
   if(!wired){wire();wired=true;route()}
   const lf=[...D.fechas].map(f=>f.fecha).sort().at(-1);$('#upd').textContent=lf?'Actualizado en vivo · última fecha '+fd(lf)+' · '+M.length+' partidos jugados':'Todavía no hay partidos cargados.'}
 
@@ -774,10 +778,12 @@ function liveWinner(){return LIVE.A.left===0?'A':LIVE.B.left===0?'B':null}
 let VIVO_T=null,VIVO_LAST;
 function pushVivo(){clearTimeout(VIVO_T);VIVO_T=setTimeout(()=>{const f=ADM.fecha;if(!isAdm||!f||String(f).startsWith('s:'))return;
   const a=sidePlayers('A'),b=sidePlayers('B');const n=Math.max(0,...M.filter(m=>m.fecha===f).map(m=>m.n))+1;
-  const v=ADM.view==='cargar'&&ADM.liveOn&&a.length&&b.length?{a,b,ca:6-LIVE.A.left,cb:6-LIVE.B.left,ta:LIVE.A.by,tb:LIVE.B.by,n,t:Date.now()}:null;
+  const an=anotOf(f);const sv=(D.vivo||{})[f];if(an&&sv&&sv.a&&key(sv.a)===key(a)&&key(sv.b)===key(b)&&ADM.view==='cargar')return;
+  const v=ADM.view==='cargar'&&(ADM.liveOn||an)&&a.length&&b.length?{a,b,ca:6-LIVE.A.left,cb:6-LIVE.B.left,ta:LIVE.A.by,tb:LIVE.B.by,n,t:Date.now()}:null;
   const js=f+JSON.stringify(v&&{...v,t:0});if(js===VIVO_LAST)return;VIVO_LAST=js;sb.from('config').upsert({clave:'vivo:'+f,valor:v}).then(()=>{},()=>{})},350)}
-function rLive(){pushVivo();const w=liveWinner();for(const s of ['A','B']){const ids=sidePlayers(s),box=document.querySelector(`[data-live="${s}"]`);if(!box)continue;
-    box.innerHTML=ids.length?`<span class="lh">O vaso por vaso: ¿quién embocó?</span><div class="lb">${ids.map(id=>`<button class="sh" data-shot="${s}" data-pid="${esc(id)}" ${w?'disabled':''}>${esc(nm(id))}<small>${LIVE[s].by[id]||0} vasos</small></button>`).join('')}</div><div class="left${LIVE[s].left===0?' done':''}">${LIVE[s].left===0?'¡Ganaron!':'Faltan '+LIVE[s].left}</div>`:''}
+function rLive(){syncAnot();pushVivo();const w=liveWinner();const an=ADM.fecha&&!String(ADM.fecha).startsWith('s:')?anotOf(ADM.fecha):null;for(const s of ['A','B']){const ids=sidePlayers(s),box=document.querySelector(`[data-live="${s}"]`);if(!box)continue;
+    box.innerHTML=ids.length?`<span class="lh">${an?'Vasos que anota '+esc(an.nombre)+':':'O vaso por vaso: ¿quién embocó?'}</span><div class="lb">${ids.map(id=>`<button class="sh" data-shot="${s}" data-pid="${esc(id)}" ${w||an?'disabled':''}>${esc(nm(id))}<small>${LIVE[s].by[id]||0} vasos</small></button>`).join('')}</div><div class="left${LIVE[s].left===0?' done':''}">${LIVE[s].left===0?'¡Ganaron!':'Faltan '+LIVE[s].left}</div>`:''}
+  const ab=$('#anotAdm');if(ab)ab.innerHTML=an?`<div class="arow"><span><b style="color:var(--amber)">Anota: ${esc(an.nombre)}</b><br><span class="mute" style="font-size:13px">Desde su celu. Vos confirmás al guardar.</span></span><button class="mini danger" data-anotkick="${esc(ADM.fecha)}">Sacarle el control</button></div>`:'';
   const any=LIVE.hist.length>0;$('#lvBar').hidden=!any;$('#lvMsg').textContent=w?('Ganó '+sname(sidePlayers(w))+' '+LIVE[w==='A'?'B':'A'].left+'-0. Tocá Guardar.'):''}
 function prefillNext(){const f=ADM.fecha;if(ADM.waitNext){if(Math.max(0,...M.filter(m=>m.fecha===f).map(m=>m.n))<ADM.waitNext){$('#cNext').hidden=true;return}ADM.waitNext=0}ADM.nx=ADM.modo==='2v2'&&f&&!String(f).startsWith('s:')?nextMatch(f):null;const box=$('#cNext');
   if(!ADM.nx){box.hidden=true;return}box.hidden=false;box.innerHTML=`<small>PRÓXIMO PARTIDO</small><b>${esc(kName(ADM.nx[0]))}</b> vs <b>${esc(kName(ADM.nx[1]))}</b>`;
@@ -825,7 +831,7 @@ const avisoTxt=d=>d&&d.total!=null?(d.enviadas?` Aviso enviado a ${d.enviadas} $
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-terminar],[data-reabrir]');if(!b||!isAdm)return;
   if(b.dataset.terminar){if(!arm(b))return;const f=b.dataset.terminar;b.disabled=true;
     const r=await sb.from('fechas').update({terminada:new Date().toISOString()}).eq('fecha',f);if(r.error){b.disabled=false;msg('#cM','Error: '+r.error.message,true);return}
-    await sb.from('config').upsert({clave:'vivo:'+f,valor:null});ADM.liveOn=false;const d=await avisar('fin',f);msg('#cM','Fecha terminada.'+avisoTxt(d));reload()}
+    await sb.from('config').upsert({clave:'vivo:'+f,valor:null});await sb.from('anotador').delete().eq('fecha',f);ADM.liveOn=false;const d=await avisar('fin',f);msg('#cM','Fecha terminada.'+avisoTxt(d));reload()}
   else{const f=b.dataset.reabrir;b.disabled=true;const r=await sb.from('fechas').update({terminada:null}).eq('fecha',f);if(r.error){b.disabled=false;msg('#cM','Error: '+r.error.message,true);return}msg('#cM','Fecha reabierta: vuelve a figurar en vivo (sin mandar aviso).');reload()}});
 // Avisos (notificaciones push) para los que tienen la app
 const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
@@ -850,10 +856,78 @@ async function suscribir(){const m=t=>{const x=$('#bellM');if(x)x.textContent=t}
   const r=await sb.from('push_subs').insert({endpoint:sub.endpoint,sub:sub.toJSON()});if(r.error&&r.error.code!=='23505')throw r.error;
   await rBell();open(`<div class="phead"><div><h2 id="shT">Avisos activados</h2></div><button class="x" data-close aria-label="Cerrar">×</button></div><div class="okbox">Listo. Te va a llegar un aviso cuando arranque y cuando termine cada fecha.</div>`)}catch(err){m('No se pudo activar: '+(err.message||err))}}
 document.addEventListener('click',e=>{if(e.target.closest('#bell'))openBell();else if(e.target.closest('#bellGo'))suscribir();else if(e.target.closest('#bellInst')){close();openInst()}});
+// ---------- Anotador de vasos (cualquiera con la app, uno solo a la vez) ----------
+const DEV=(()=>{try{let d=localStorage.getItem('bp_dev');if(!d){d=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now());localStorage.setItem('bp_dev',d)}return d}catch(_){return 'tmp'+String(Math.random()).slice(2)+Date.now()}})();
+const anotOf=f=>{const a=(D.anot||{})[f];return a&&Date.now()-Date.parse(a.ping)<3*60e3?a:null};
+const soyAnot=f=>{const a=(D.anot||{})[f];return !!a&&a.dev===DEV};
+const vivoDe=f=>{const v=(D.vivo||{})[f];if(!v||!v.a||!v.b)return null;const lastN=Math.max(0,...M.filter(m=>m.fecha===f).map(m=>m.n));return v.n>lastN?v:null};
+const fechaViva=()=>{const F=[...D.fechas].sort((a,b)=>a.fecha<b.fecha?1:-1).find(f=>enVivoF(f.fecha)||(!f.terminada&&!f.partidos.length&&f.fecha>=today()));return F?F.fecha:null};
+let ANOT={f:null,mine:[],burst:[],ask:null,err:''};
+function anotBtn(f){const a=anotOf(f);if(soyAnot(f))return `<button class="mini" data-anot="${esc(f)}" style="margin-top:8px;width:100%;min-height:44px;border-color:var(--amber);color:var(--amber)">Seguir anotando</button>`;
+  if(a)return '';return `<button class="mini" data-anot="${esc(f)}" style="margin-top:8px;width:100%;min-height:44px">Anotar vasos</button>`}
+async function rpc(fn,args){const r=await sb.rpc(fn,args);if(r.error)throw new Error((r.error.message||'').replace(/^.*?:\s*/,'')||'Error');return r.data}
+function openAnot(f){ANOT.f=f;ANOT.err='';rAnot(true)}
+function rAnot(first){const f=ANOT.f;if(!f)return;const pn=$('#panel');const sc=pn.scrollTop;
+  const head=t=>`<div class="phead"><div><h2 id="shT">${t}</h2></div><button class="x" data-close aria-label="Cerrar">×</button></div>`;let h;
+  if(!soyAnot(f)){const a=anotOf(f);
+    if(a)h=head('Anotar vasos')+`<p>Ya está anotando <b>${esc(a.nombre)}</b>. Para que no se mezclen los vasos, anota uno solo a la vez.</p><p class="mute">Si deja de anotar, o si pasan 3 minutos sin que anote nada, vas a poder tomar su lugar.</p>`;
+    else{const L=M.filter(m=>m.fecha===f),v=vivoDe(f);const ids=[...new Set([...(v?[...v.a,...v.b]:[]),...L.flatMap(m=>[...m.g,...m.p])])].filter(x=>!anonG(x)&&PL[x]);
+      let last='';try{last=localStorage.getItem('bp_anotnom')||''}catch(_){}
+      h=head('Anotar vasos')+`<p>Vas a anotar quién mete cada vaso. Uno solo anota a la vez, y el admin confirma el resultado al final de cada partido.</p>
+      <h4 style="margin:14px 0 8px">¿Quién sos?</h4><div class="row" style="flex-wrap:wrap;gap:8px">${ids.map(id=>`<button class="mini" data-anotnom="${esc(nm(id))}" style="min-height:44px">${esc(nm(id))}</button>`).join('')}</div>
+      <label class="mute" for="anNom" style="display:block;margin-top:12px;font-size:13px">O escribí tu nombre</label><input class="in" id="anNom" maxlength="30" value="${esc(last)}" style="width:100%;min-height:48px">
+      <p><button class="big" data-anotgo="1" style="width:100%;min-height:60px;font-size:24px;margin-top:12px">Empezar a anotar</button></p>`}}
+  else{const v=vivoDe(f);
+    if(!v)h=head('Anotando')+`<div class="okbox">Sos el anotador de la fecha.</div><p style="margin-top:12px">Esperando que el admin cargue el próximo partido… Apenas lo cargue te aparecen los jugadores acá.</p>`;
+    else{const fin=(v.ca||0)>=6||(v.cb||0)>=6;
+      const side=(ids,by,c,lbl)=>`<div style="flex:1 1 0;min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sname(ids))}</b><span style="font-family:Anton,Impact,sans-serif;font-size:28px">${c||0}</span></div>
+        ${ids.map(id=>`<button class="big" data-anotv="${esc(id)}" data-lado="${lbl}" ${fin?'disabled':''} style="width:100%;min-height:68px;font-size:22px;margin-top:8px;flex-direction:column;gap:0">${esc(nm(id))}<small style="font-size:14px;font-family:inherit;opacity:.85">${(by||{})[id]||0} ${((by||{})[id]||0)===1?'vaso':'vasos'}</small></button>`).join('')}</div>`;
+      h=head('Anotando · Partido '+v.n)+(ANOT.ask?`<div class="okbox" style="background:#4a3510;color:#ffe2a8">Van ${ANOT.ask.k} vasos seguidos de ${esc(sname(ANOT.ask.lado==='a'?v.a:v.b))} en menos de medio minuto. ¿Sumamos el de ${esc(nm(ANOT.ask.id))}?<div class="row" style="gap:8px;margin-top:10px"><button class="big" data-anotsi="1" style="flex:1;min-height:52px;font-size:20px">Sí, sumar</button><button class="mini" data-anotno="1" style="flex:1;min-height:52px">No</button></div></div>`:'')+
+        `<p class="mute" style="margin:6px 0 4px">Tocá el nombre del que embocó.</p><div class="row" style="gap:12px;align-items:flex-start">${side(v.a,v.ta,v.ca,'a')}${side(v.b,v.tb,v.cb,'b')}</div>
+        ${fin?`<div class="okbox" style="margin-top:14px">¡Terminó! Ganó ${esc(sname((v.ca||0)>=6?v.a:v.b))}. Ahora el admin confirma el resultado.</div>`:''}
+        <p><button class="mini" data-anotundo="1" ${ANOT.mine.length?'':'disabled'} style="width:100%;min-height:48px;margin-top:12px">↺ Deshacer mi último vaso</button></p>`}
+    h+=`<p id="anM" role="status" style="min-height:20px;color:var(--red)">${esc(ANOT.err||'')}</p><p><button class="mini danger" data-anotsoltar="1" style="width:100%;min-height:44px">Dejar de anotar</button></p>`}
+  if(first||!$('#sheet').classList.contains('open'))open(h);else{pn.innerHTML=h;pn.scrollTop=sc}}
+async function anotar(id,lado,delta){const f=ANOT.f;try{ANOT.err='';const v=await rpc('anotar_vaso',{p_fecha:f,p_dev:DEV,p_jug:id,p_delta:delta});D.vivo[f]=v;
+    if(delta>0){ANOT.mine.push(id);ANOT.burst.push({lado,t:Date.now()})}else ANOT.mine.pop()}catch(e){ANOT.err=e.message}rAnot()}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-anot],[data-anotnom],[data-anotgo],[data-anotv],[data-anotsi],[data-anotno],[data-anotundo],[data-anotsoltar]');if(!b)return;
+  if(b.dataset.anot){openAnot(b.dataset.anot);return}
+  if(b.dataset.anotnom){$('#anNom').value=b.dataset.anotnom;return}
+  if(b.dataset.anotgo){const nom=($('#anNom').value||'').trim();if(!nom){$('#anNom').focus();return}b.disabled=true;
+    try{await rpc('anotador_tomar',{p_fecha:ANOT.f,p_nombre:nom,p_dev:DEV});try{localStorage.setItem('bp_anotnom',nom)}catch(_){}D.anot=D.anot||{};D.anot[ANOT.f]={fecha:ANOT.f,nombre:nom,dev:DEV,ping:new Date().toISOString()};ANOT.mine=[];ANOT.burst=[];rAnot()}
+    catch(err){b.disabled=false;const m=String(err.message);open(`<div class="phead"><div><h2 id="shT">Anotar vasos</h2></div><button class="x" data-close aria-label="Cerrar">×</button></div><p>${m.startsWith('ocupado:')?'Ya está anotando <b>'+esc(m.slice(8))+'</b>. Anota uno solo a la vez.':esc(m)}</p>`)}return}
+  if(b.dataset.anotv){const id=b.dataset.anotv,lado=b.dataset.lado;const rec=ANOT.burst.filter(x=>Date.now()-x.t<30e3);let k=0;for(let i=rec.length-1;i>=0&&rec[i].lado===lado;i--)k++;
+    if(k>=3){ANOT.ask={id,lado,k:k+1};rAnot();return}anotar(id,lado,1);return}
+  if(b.dataset.anotsi){const a=ANOT.ask;ANOT.ask=null;ANOT.burst=[];if(a)anotar(a.id,a.lado,1);return}
+  if(b.dataset.anotno){ANOT.ask=null;rAnot();return}
+  if(b.dataset.anotundo){const id=ANOT.mine[ANOT.mine.length-1];if(id)anotar(id,null,-1);return}
+  if(b.dataset.anotsoltar){try{await rpc('anotador_soltar',{p_fecha:ANOT.f,p_dev:DEV})}catch(_){}if(D.anot)delete D.anot[ANOT.f];ANOT.f=null;close();rF();return}});
+// Mantiene el lugar del anotador mientras tiene la app abierta (cada 60 s)
+setInterval(()=>{const f=fechaViva();if(f&&soyAnot(f)&&!document.hidden)rpc('anotador_tomar',{p_fecha:f,p_nombre:D.anot[f].nombre,p_dev:DEV}).catch(()=>{})},60e3);
+// Admin: los vasos del anotador mandan; antes de guardar, confirmar el resultado
+function syncAnot(){const f=ADM.fecha;if(!f||String(f).startsWith('s:')||!anotOf(f)||ADM.confirming)return false;const v=(D.vivo||{})[f];if(!v||!v.a||!v.b)return false;
+  if(key(v.a)!==key(sidePlayers('A'))||key(v.b)!==key(sidePlayers('B')))return false;
+  LIVE.A={left:6-(v.ca||0),by:{...(v.ta||{})}};LIVE.B={left:6-(v.cb||0),by:{...(v.tb||{})}};LIVE.hist=[];ADM.anotUsed=true;
+  const w=liveWinner();if(w){const o=w==='A'?'B':'A';sideEl(w).querySelector('[data-cup]').value=LIVE[o].left;sideEl(o).querySelector('[data-cup]').value=0}return true}
+function openConfirm(){ADM.confirming=true;const A=sidePlayers('A'),B=sidePlayers('B'),w=liveWinner();
+  const row=(s,id)=>`<div class="arow" style="padding:6px 0"><span style="font-weight:700">${esc(nm(id))}</span><span class="row" style="gap:6px;align-items:center"><button class="mini" style="min-width:44px;min-height:44px;font-size:20px" data-cf="${s}" data-pid="${esc(id)}" data-d="-1" aria-label="Un vaso menos para ${esc(nm(id))}">−</button><b style="min-width:28px;text-align:center;font-size:18px">${LIVE[s].by[id]||0}</b><button class="mini" style="min-width:44px;min-height:44px;font-size:20px" data-cf="${s}" data-pid="${esc(id)}" data-d="1" aria-label="Un vaso más para ${esc(nm(id))}">+</button></span></div>`;
+  const tot=s=>6-LIVE[s].left;
+  const h=`<div class="phead"><div><h2 id="shT">Confirmar resultado</h2><div class="mute">Lo anotó ${esc((anotOf(ADM.fecha)||{}).nombre||'el anotador')}. Revisalo y guardá.</div></div><button class="x" data-close aria-label="Cerrar">×</button></div>
+    <div class="okbox" style="${w?'':'background:#4a3510;color:#ffe2a8'}">${w?`Ganó <b>${esc(sname(sidePlayers(w)))}</b> y le quedaron ${LIVE[w==='A'?'B':'A'].left} vasos.`:'Todavía ningún equipo llegó a 6 vasos. Corregilo con + y −.'}</div>
+    <h4 style="margin:14px 0 4px">${esc(sname(A))} · ${tot('A')}</h4>${A.map(id=>row('A',id)).join('')}
+    <h4 style="margin:14px 0 4px">${esc(sname(B))} · ${tot('B')}</h4>${B.map(id=>row('B',id)).join('')}
+    <p><button class="big" data-cfok="1" ${w?'':'disabled'} style="width:100%;min-height:64px;font-size:24px;margin-top:12px">Confirmar y guardar</button></p>`;
+  const pn=$('#panel');if($('#sheet').classList.contains('open')&&pn.querySelector('[data-cfok]')){const sc=pn.scrollTop;pn.innerHTML=h;pn.scrollTop=sc}else open(h)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-cf],[data-cfok],[data-anotkick]');if(!b||!isAdm)return;
+  if(b.dataset.cf){const s=b.dataset.cf,id=b.dataset.pid,d=+b.dataset.d,o=s==='A'?'B':'A';const c=(LIVE[s].by[id]||0)+d;if(c<0||(d>0&&LIVE[s].left<=0))return;
+    LIVE[s].by[id]=c;LIVE[s].left-=d;['A','B'].forEach(x=>sideEl(x).querySelector('[data-cup]').value='');const w=liveWinner();if(w){const q=w==='A'?'B':'A';sideEl(w).querySelector('[data-cup]').value=LIVE[q].left;sideEl(q).querySelector('[data-cup]').value=0}openConfirm();return}
+  if(b.dataset.cfok){ADM.confirmOK=true;close();$('#cSave').click();return}
+  if(b.dataset.anotkick){b.disabled=true;sb.from('anotador').delete().eq('fecha',b.dataset.anotkick).then(()=>{msg('#cM','Listo: ya no anota nadie. Podés anotar vos o puede entrar otro.');reload()})}});
 // ---------- Editar un partido ya cargado ----------
 var ED=null;
 function openEdit(id){const m=M.find(x=>x.id===id);if(!m)return;
-  ED={id,n:m.n,g:[...m.g],p:[...m.p],v:m.v,rep:m.replicas||0,nota:m.nota||'',t:{...(m.tiros||{})}};rEdit(true)}
+  ED={id,n:m.n,g:[...m.g],p:[...m.p],v:m.v,rep:m.replicas||0,nota:m.nota||'',t:{...(m.tiros||{})},log:null};rEdit(true);
+  if(m.fecha)sb.from('vasos_log').select('*').eq('fecha',m.fecha).eq('n',m.n).order('id').then(r=>{if(ED&&ED.id===id&&r&&r.data&&r.data.length){ED.log=r.data;rEdit()}},()=>{})}
 function edOpts(cur){const ck=key(cur);const pares=Object.values(PA).filter(P=>P.j&&P.j.length===2&&!P.agg),sol=Object.values(PL).filter(P=>!P.agg);
   const o=(ids,txt)=>`<option value="${esc(ids.join('+'))}" ${key(ids)===ck?'selected':''}>${esc(txt)}</option>`;
   const known=pares.some(P=>key(P.j)===ck)||(cur.length===1&&sol.some(P=>P.id===cur[0]));
@@ -874,6 +948,7 @@ function rEdit(first){const E=ED;const ids=[...E.g,...E.p].filter(x=>!anonG(x));
    <h4 style="margin:16px 0 6px">Réplicas</h4>
    <div class="row" style="gap:8px;align-items:center"><button class="mini" style="min-width:44px;min-height:44px;font-size:20px" data-edr="-1" aria-label="Una réplica menos">−</button><b style="font-size:18px;min-width:28px;text-align:center">${E.rep}</b><button class="mini" style="min-width:44px;min-height:44px;font-size:20px" data-edr="1" aria-label="Una réplica más">+</button></div>
    <h4 style="margin:16px 0 6px">Nota</h4><input class="sel" data-edn="1" value="${esc(E.nota)}" maxlength="140" style="width:100%;min-height:44px" placeholder="Opcional">
+   ${E.log?`<h4 style="margin:16px 0 6px">Historial del anotador</h4><div class="mute" style="font-size:13px;max-height:180px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px 10px">${E.log.map(l=>`<div>${new Date(l.creado).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',second:'2-digit'})} · ${esc(l.nombre||'?')}: ${l.delta>0?'+1':'−1 (deshizo)'} ${esc(nm(l.jugador))}</div>`).join('')}</div>`:''}
    <p id="edM" class="mute" role="status" style="min-height:20px"></p>
    <button class="big" data-edsave="1" style="width:100%;min-height:64px;font-size:26px">Guardar cambios</button>
    <p style="margin-top:14px"><button class="mini danger" data-eddel="1" style="width:100%;min-height:44px">Borrar este partido</button></p>`)}
@@ -938,6 +1013,7 @@ function wireAdm(){if(!sb)return;
   document.querySelector('#v-admin').addEventListener('change',e=>{if(e.target.dataset.fig!==undefined){run(sb.from('fechas').update({figura:e.target.value||null}).eq('fecha',e.target.dataset.fig),'#fM','Figura guardada.');return}if(e.target.matches('[data-pick],[data-np1],[data-np2]')){ADM.liveOn=true;const s=e.target.dataset.pick||e.target.dataset.np1||e.target.dataset.np2;LIVE[s]={left:6,by:{}};LIVE.hist=LIVE.hist.filter(h=>h.s!==s);rPick()}});
   $('#lvUndo').addEventListener('click',()=>{const h=LIVE.hist.pop();if(!h)return;LIVE[h.s].left++;LIVE[h.s].by[h.id]--;const w=h.s;if(LIVE[w].left===1){sideEl('A').querySelector('[data-cup]').value='';sideEl('B').querySelector('[data-cup]').value=''}rLive()});
   $('#cSave').addEventListener('click',async()=>{const f=ADM.fecha;const A=sidePlayers('A'),B=sidePlayers('B');
+    if(ADM.anotUsed&&!ADM.confirmOK&&A.length&&B.length){openConfirm();return}
     const va=$('[data-cup="A"]').value,vb=$('[data-cup="B"]').value;
     if(!A.length||!B.length)return msg('#cM',ADM.modo==='1v1'?'Elegí los dos jugadores.':'Elegí las dos parejas.',true);
     for(const s of ['A','B'])if(ADM.modo==='2v2'&&sideEl(s).querySelector('[data-pick]').value==='+new'&&!sideEl(s).querySelector('[data-np2]').value)return msg('#cM','Completá los jugadores de la pareja nueva.',true);
@@ -948,7 +1024,7 @@ function wireAdm(){if(!sb)return;
     const n=Math.max(0,...M.filter(m=>m.fecha===f).map(m=>m.n))+1;
     const lw=liveWinner();let tiros=null;if(lw){tiros={};for(const s of ['A','B'])for(const [id,c] of Object.entries(LIVE[s].by))if(c>0&&!anonG(id))tiros[id]=c;if(!Object.keys(tiros).length)tiros=null}
     $('#cSave').disabled=true;const ok=await run(sb.from('partidos').insert({...(f.startsWith('s:')?{fecha:null,dia:f.slice(2)}:{fecha:f}),n,g,p,v,tiros,replicas:+$('#cR').value||0,nota:$('#cN').value.trim()||null}),'#cM','✓ Partido '+n+' guardado: '+sname(g)+' '+v+'-0 '+sname(p));
-    $('#cSave').disabled=false;if(ok){ADM.liveOn=false;['A','B'].forEach(s=>{sideEl(s).querySelector('[data-pick]').value='';sideEl(s).querySelector('[data-cup]').value='';sideEl(s).querySelector('[data-np1]').value='';sideEl(s).querySelector('[data-np2]').value=''});$('#cR').value=0;$('#cN').value='';$('.extra').open=false;resetLive();ADM.prefill=true;ADM.waitNext=n;rPick()}});
+    $('#cSave').disabled=false;if(!ok)ADM.confirmOK=false;if(ok){ADM.liveOn=false;ADM.anotUsed=false;ADM.confirmOK=false;ADM.confirming=false;['A','B'].forEach(s=>{sideEl(s).querySelector('[data-pick]').value='';sideEl(s).querySelector('[data-cup]').value='';sideEl(s).querySelector('[data-np1]').value='';sideEl(s).querySelector('[data-np2]').value=''});$('#cR').value=0;$('#cN').value='';$('.extra').open=false;resetLive();ADM.prefill=true;ADM.waitNext=n;rPick()}});
   document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!isAdm)return;
     if(b.dataset.jsave){const id=b.dataset.jsave,q=s=>document.querySelector(`[${s}="${CSS.escape?CSS.escape(id):id}"]`);const n=q('data-jn').value.trim();if(!n)return msg('#nJm','El nombre no puede quedar vacío.',true);
       run(sb.from('jugadores').update({nombre:n,alias:q('data-ja').value.split(',').map(x=>x.trim()).filter(Boolean),invitado:q('data-ji').checked}).eq('id',id),'#nJm',n+' actualizado.');return}
@@ -1034,7 +1110,7 @@ function wireFeed(){if(!sb){$('#feed').innerHTML='<div class="empty">Publicacion
 // ---------- Arranque ----------
 if(sb){loadAll().then(start).catch(e=>{console.error(e);fetch('data.json',{cache:'no-store'}).then(r=>r.json()).then(start).catch(err)});
   let ft=null;const rf=()=>{clearTimeout(ft);ft=setTimeout(()=>loadFeed().catch(console.error),250)};
-  const ch=sb.channel('bp');['jugadores','parejas','fechas','partidos','objetivos','config'].forEach(t=>ch.on('postgres_changes',{event:'*',schema:'public',table:t},reload));
+  const ch=sb.channel('bp');['jugadores','parejas','fechas','partidos','objetivos','config','anotador'].forEach(t=>ch.on('postgres_changes',{event:'*',schema:'public',table:t},reload));
   ['posts','likes','comentarios'].forEach(t=>ch.on('postgres_changes',{event:'*',schema:'public',table:t},rf));ch.subscribe();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){reload();rf()}})}
 else fetch('data.json',{cache:'no-store'}).then(r=>r.json()).then(start).catch(err);
