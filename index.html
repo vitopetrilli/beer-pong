@@ -115,7 +115,7 @@ main{max-width:1240px;margin:auto;padding:18px max(5vw,16px) 64px}
 </style>
 <div class="mnu" id="mnu" aria-hidden="true"><nav class="tabs" id="tabs" aria-label="Secciones">
   <div class="mh"><b>Beer Pong</b><button class="x" id="mx" type="button" aria-label="Cerrar menú">×</button></div>
-  <a href="#fechas">Fechas</a><a href="#publicaciones">Publicaciones</a><a href="#jugadores">Jugadores</a><a href="#parejas">Parejas</a><a href="#duelos-parejas">Duelos de parejas</a><a href="#duelos-jugadores">Duelos de jugadores</a><a href="#eventos">Eventos históricos</a><a href="#objetivos">Objetivos</a><a href="#admin" id="tabAdm" hidden>Admin</a>
+  <a href="#fechas">Fechas</a><a href="#publicaciones">Publicaciones</a><a href="#jugadores">Jugadores</a><a href="#parejas">Parejas</a><a href="#duelos-parejas">Duelos de parejas</a><a href="#duelos-jugadores">Duelos de jugadores</a><a href="#eventos">Eventos históricos</a><a href="#objetivos">Objetivos</a><a href="#minijuego">Minijuego</a><a href="#admin" id="tabAdm" hidden>Admin</a>
 </nav></div>
 
 <main>
@@ -291,6 +291,22 @@ h4{margin:22px 0 6px;font-size:13px;color:var(--mute);font-weight:600}
   </div>
   <div class="feed" id="feed"></div>
 </section>
+<section class="view" id="v-minijuego">
+  <h2>Minijuego</h2>
+  <p class="mute" style="margin:-4px 0 10px">Deslizá el dedo hacia arriba para tirar: cuanto más largo, más lejos; para los costados, apuntás.</p>
+  <div class="mjStat" id="mjStat" aria-live="polite"></div>
+  <div class="mjWrap"><canvas id="mjC" aria-label="Mesa de beer pong: deslizá hacia arriba para tirar la pelotita"></canvas>
+    <div class="mjFin" id="mjFin" hidden><b id="mjFinT"></b><span id="mjFinS" class="mute"></span><button class="big" id="mjOtra" type="button" style="min-height:56px;font-size:22px;padding:0 24px">Jugar de nuevo</button><button class="mini" id="mjCambiar" type="button" style="min-height:44px;padding:0 18px">Cambiar modo</button></div>
+    <div class="mjFin mjSetup" id="mjSetup" hidden><div id="mjSetupIn" class="mjIn"></div></div></div>
+  <p class="row" style="justify-content:center;gap:8px;margin-top:10px"><button class="mini" id="mjReset" type="button" style="min-height:44px;padding:0 18px">↺ Empezar de nuevo</button><button class="mini" id="mjModo" type="button" style="min-height:44px;padding:0 18px">Cambiar modo</button></p>
+</section>
+<style>
+.mjStat{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--mute);margin-bottom:8px}.mjStat b{color:var(--foam);font-size:17px}
+.mjWrap{position:relative;max-width:520px;margin:0 auto}
+#mjC{display:block;width:100%;height:min(68vh,620px);min-height:420px;border-radius:18px;background:radial-gradient(120% 80% at 50% 0%,#2a1a12,#120b09);border:1px solid var(--line);touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.mjFin{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(18,11,9,.82);border-radius:18px;text-align:center;padding:20px}
+.mjFin[hidden]{display:none}.mjSetup{background:rgba(18,11,9,.94);overflow:auto;justify-content:flex-start}.mjIn{display:flex;flex-direction:column;align-items:stretch;gap:12px;width:100%;max-width:360px;margin:auto 0}.mjT{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:30px;color:var(--foam);text-align:center}.mjL{display:flex;flex-direction:column;gap:4px;text-align:left;font-size:13px;color:var(--mute)}.mjL select{min-height:46px;width:100%;background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:16px}.mjFin b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:30px;color:var(--foam);line-height:1.1}
+</style>
 <section class="view" id="v-admin">
   <div class="aw">
   <div class="row" style="justify-content:space-between"><b class="ah">Beer Pong · Admin</b><span class="row" style="gap:8px"><span class="mute" id="admWho" style="font-size:13px"></span><button class="mini" id="admOut">Cerrar sesión</button></span></div>
@@ -606,11 +622,11 @@ function rG(){const G=(D.objetivos||[]).map(o=>({o,...gEval(o)}));const n=k=>G.f
     <span class="st ${g.st==='juego'?'':g.st}">${lab[g.st]}${g.st==='ok'&&g.fecha?' el '+fd(g.fecha):''}</span>
     ${g.prog!==null&&g.st==='juego'?`<div class="prog"><i style="width:${Math.round(g.prog*100)}%"></i></div>`:''}
     <div class="meta">${g.det?esc(g.det)+' · ':''}Puesto ${g.o.autor?'por '+esc(nm(g.o.autor))+' ':''}el ${fd(g.o.puesto)}</div></article>`).join(''):'<div class="empty">No hay objetivos acá todavía.</div>'}
-const VIEWS=['fechas','jugadores','parejas','duelos-parejas','duelos-jugadores','eventos','objetivos','publicaciones','admin'];
+const VIEWS=['fechas','jugadores','parejas','duelos-parejas','duelos-jugadores','eventos','objetivos','publicaciones','minijuego','admin'];
 function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'fechas';
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v){a.setAttribute('aria-current','page');$('#cur').textContent=a.textContent}else a.removeAttribute('aria-current')});
-  menu(false)}
+  menu(false);if(typeof MINI!=='undefined')MINI.show(v==='minijuego')}
 // ---------- Menú (tres rayitas) ----------
 function menu(on){const m=$('#mnu');if(!m)return;const was=m.classList.contains('open');m.classList.toggle('open',on);m.setAttribute('aria-hidden',on?'false':'true');$('#hb').setAttribute('aria-expanded',on?'true':'false');
   document.body.style.overflow=on?'hidden':'';if(on){const c=$('#tabs a[aria-current=page]')||$('#tabs a');c&&c.focus()}else if(was)$('#hb').focus()}
@@ -929,6 +945,128 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-cf],[data-
     const go=()=>sb.from('anotador').update({admin:on}).eq('fecha',f).then(()=>{msg('#cM',on?'Ahora anotás vos. El anotador quedó en pausa.':'Listo, sigue anotando '+((D.anot[f]||{}).nombre||'el anotador')+'.');reload()});
     if(on){go();rLive()}else{pushVivo();setTimeout(()=>{setF();go()},500)}return}
   if(b.dataset.anotkick){b.disabled=true;sb.from('anotador').delete().eq('fecha',b.dataset.anotkick).then(()=>{msg('#cM','Listo: ya no anota nadie. Podés anotar vos o puede entrar otro.');reload()})}});
+// ---------- Minijuego: tirá la pelotita deslizando hacia arriba ----------
+// Modos: "Embocar 6" (los 6 vasos en la menor cantidad de tiros) y "Contra la máquina" (1 vs 1 o 2 vs 2, fácil/medio/difícil).
+const MINI=(()=>{const cv=$('#mjC'),ctx=cv.getContext('2d');let W=0,H=0,DPR=1,raf=0,on=false;
+  const DIF={facil:{n:'Fácil',p:.17},medio:{n:'Medio',p:.3},dificil:{n:'Difícil',p:.46}};
+  const st={mode:null,cups:[],tiros:0,ball:null,mball:null,drag:null,msg:'',msgT:0,fx:[],done:false,
+    vs:null}; // vs: {tipo:'1v1'|'2v2', yo, pareja, dif, mios:6, turno:'yo'|'maq', quedan:2, idx:0, hechos:{}, maqHechos:0}
+  const SET={modo:'prac',tipo:'1v1',yo:'',pareja:'',dif:'medio'};
+  try{Object.assign(SET,JSON.parse(localStorage.getItem('bp_mini_set')||'{}'))}catch(_){}
+  const best=()=>{try{return +localStorage.getItem('bp_mini_best')||0}catch(_){return 0}};
+  const setBest=n=>{try{localStorage.setItem('bp_mini_best',String(n))}catch(_){}};
+  const s=z=>1/(1+.9*z),S1=s(1);
+  const G=()=>({yN:H*.93,yF:H*.2,cx:W/2,wN:W*.96});
+  const P=(x,z)=>{const g=G(),k=(1-s(z))/(1-S1);return {x:g.cx+x*g.wN*s(z),y:g.yN-(g.yN-g.yF)*k,k:s(z)}};
+  function rack(){const r=.085,dx=r*2.02,rows=[[0],[-.5,.5],[-1,0,1]],z0=.78,dz=.064;st.cups=[];
+    rows.forEach((row,i)=>row.forEach(c=>st.cups.push({x:c*dx,z:z0+i*dz,r,alive:true,fall:0})))}
+  const vivos=()=>st.cups.filter(c=>c.alive).length;
+  const tirador=()=>{const v=st.vs;if(!v)return '';return v.tipo==='2v2'?(v.idx%2?v.pareja:v.yo):v.yo};
+  const nomb=id=>id?(PL[id]?PL[id].nombre:id):'Vos';
+  function start(){st.mode=SET.modo;rack();st.tiros=0;st.ball=null;st.mball=null;st.done=false;st.fx=[];$('#mjFin').hidden=true;$('#mjSetup').hidden=true;
+    if(st.mode==='vs'){st.vs={tipo:SET.tipo,yo:SET.yo,pareja:SET.tipo==='2v2'?SET.pareja:'',dif:SET.dif,mios:6,turno:'yo',quedan:2,idx:0,hechos:{},maqHechos:0};say('Tira '+nomb(tirador()),2200)}
+    else{st.vs=null;say('Deslizá hacia arriba para tirar',2600)}
+    upd();kick()}
+  function upd(){const el=$('#mjStat');if(st.mode==='vs'){const v=st.vs;
+      el.innerHTML=`<span>Te quedan <b>${v.mios}</b></span><span>${v.turno==='yo'?`Tira <b>${esc(nomb(tirador()))}</b> · ${3-v.quedan}/2`:'<b>Tira la máquina</b>'}</span><span>Máquina <b>${vivos()}</b></span>`}
+    else{const b=best();el.innerHTML=`<span>Tiros <b>${st.tiros}</b></span><span>Vasos <b>${6-vivos()}/6</b></span><span>Récord <b>${b?b+' tiros':'—'}</b></span>`}}
+  function size(){const r=cv.getBoundingClientRect();DPR=Math.min(2,window.devicePixelRatio||1);W=r.width;H=r.height;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0);draw()}
+  function cupGeo(c){const p=P(c.x,c.z),rx=c.r*G().wN*p.k,ry=rx*.42;return {p,rx,ry}}
+  function drawTable(){const g=G(),a=P(-.5,0),b=P(.5,0),c=P(.5,1.08),d=P(-.5,1.08);
+    const gr=ctx.createLinearGradient(0,g.yF,0,g.yN);gr.addColorStop(0,'#3b2416');gr.addColorStop(1,'#5a3620');ctx.fillStyle=gr;
+    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.lineTo(d.x,d.y);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='rgba(255,240,220,.55)';ctx.lineWidth=2;ctx.stroke();
+    const m1=P(0,0),m2=P(0,1.08);ctx.setLineDash([6,8]);ctx.lineWidth=1.5;ctx.strokeStyle='rgba(255,240,220,.25)';ctx.beginPath();ctx.moveTo(m1.x,m1.y);ctx.lineTo(m2.x,m2.y);ctx.stroke();ctx.setLineDash([]);
+    const h1=P(-.5,.5),h2=P(.5,.5);ctx.strokeStyle='rgba(255,240,220,.18)';ctx.beginPath();ctx.moveTo(h1.x,h1.y);ctx.lineTo(h2.x,h2.y);ctx.stroke()}
+  function cupShape(x,y,rx,ry,al){const h=rx*1.25;ctx.globalAlpha=al;
+    ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(x+rx*.15,y+h+ry*.2,rx*.85,ry*.7,0,0,7);ctx.fill();
+    const gr=ctx.createLinearGradient(x-rx,0,x+rx,0);gr.addColorStop(0,'#8e1015');gr.addColorStop(.45,'#e0262d');gr.addColorStop(1,'#7a0d12');ctx.fillStyle=gr;
+    ctx.beginPath();ctx.moveTo(x-rx,y);ctx.lineTo(x-rx*.72,y+h);ctx.ellipse(x,y+h,rx*.72,ry*.72,0,Math.PI,0,true);ctx.lineTo(x+rx,y);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#f3efe6';ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,7);ctx.fill();
+    ctx.fillStyle='#c98a1b';ctx.beginPath();ctx.ellipse(x,y+ry*.08,rx*.84,ry*.78,0,0,7);ctx.fill();
+    ctx.fillStyle='rgba(255,230,160,.5)';ctx.beginPath();ctx.ellipse(x-rx*.25,y-ry*.1,rx*.3,ry*.22,0,0,7);ctx.fill();ctx.globalAlpha=1}
+  function drawCup(c){const {p,rx,ry}=cupGeo(c);let y=p.y,al=1;if(!c.alive){if(c.fall>=1)return;y+=c.fall*rx*1.2;al=1-c.fall}cupShape(p.x,y,rx,ry,al)}
+  function drawMios(){if(st.mode!=='vs')return;const v=st.vs,r=9,x0=18,y0=H-20,rows=[[-1,0,1],[-.5,.5],[0]];let i=0;
+    ctx.font='600 11px system-ui,sans-serif';ctx.textAlign='left';ctx.fillStyle='rgba(255,246,232,.7)';ctx.fillText('Tus vasos',x0-6,y0-3*r*1.75-6);
+    rows.forEach((row,ri)=>row.forEach(c=>{const x=x0+r*2.1+c*r*2.1,y=y0-ri*r*1.75;const alive=i<v.mios;i++;
+      ctx.fillStyle=alive?'#e0262d':'rgba(255,255,255,.15)';ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();if(alive){ctx.fillStyle='#c98a1b';ctx.beginPath();ctx.arc(x,y,r*.6,0,7);ctx.fill()}}))}
+  function ballAt(x,y,rr,al){ctx.globalAlpha=al;const gr=ctx.createRadialGradient(x-rr*.35,y-rr*.35,rr*.1,x,y,rr);gr.addColorStop(0,'#fff');gr.addColorStop(1,'#d9d2c4');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(x,y,rr,0,7);ctx.fill();ctx.globalAlpha=1}
+  function drawBall(){const b=st.ball;if(!b)return;const p=P(b.x,b.z),rr=9*p.k*(1+b.h/(H*.9));
+    if(!b.gone){ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(p.x,p.y,rr*.9,rr*.4,0,0,7);ctx.fill()}ballAt(p.x,p.y-b.h,rr,b.alpha==null?1:b.alpha)}
+  function drawMball(now){const m=st.mball;if(!m)return;const t=Math.min(1,(now-m.t0)/m.dur);const a=P(m.x0,1.02),x=a.x+(m.x1-a.x)*t,y0=a.y+(H*1.02-a.y)*t,h=H*.32*4*t*(1-t),rr=6+t*20;ballAt(x,y0-h,rr,t>.85?(1-t)/.15:1)}
+  function drawIdleBall(){if(st.ball||st.done||(st.vs&&st.vs.turno!=='yo'))return;const g=G(),r=13;let x=g.cx,y=g.yN-26;if(st.drag){x+=(st.drag.x-st.drag.x0)*.25;y+=Math.max(-30,(st.drag.y-st.drag.y0)*.15)}ballAt(x,y,r,1)}
+  function drawPower(){const d=st.drag;if(!d)return;const p=Math.max(0,Math.min(1.25,(d.y0-d.y)/(H*.55)));const x=W-14,y0=H*.88,hh=H*.5;
+    ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(x-4,y0-hh,8,hh);ctx.fillStyle=p>1?'#e0262d':'#f5b02a';ctx.fillRect(x-4,y0-hh*Math.min(1,p/1.25),8,hh*Math.min(1,p/1.25))}
+  function drawFx(now){st.fx=st.fx.filter(f=>now-f.t<700);for(const f of st.fx){const k=(now-f.t)/700;ctx.globalAlpha=1-k;ctx.fillStyle='#f5d27a';for(let i=0;i<8;i++){const a=i/8*Math.PI*2;ctx.beginPath();ctx.arc(f.x+Math.cos(a)*f.r*(.6+k*1.6),f.y-f.r*.3+Math.sin(a)*f.r*.5*(.6+k*1.6)-k*f.r,2.2,0,7);ctx.fill()}ctx.globalAlpha=1}}
+  function drawMsg(now){if(!st.msg||now>st.msgT)return;const a=Math.min(1,(st.msgT-now)/400);ctx.globalAlpha=a;ctx.font='700 20px Anton, Impact, sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff6e8';ctx.fillText(st.msg,W/2,H*.12);ctx.globalAlpha=1}
+  function draw(now=performance.now()){if(!W)return;ctx.clearRect(0,0,W,H);drawTable();
+    const cups=[...st.cups].sort((a,b)=>b.z-a.z);const b=st.ball;let drawn=false;for(const c of cups){if(b&&!drawn&&c.z<b.z){drawBall();drawn=true}drawCup(c)}if(!drawn)drawBall();
+    drawFx(now);drawMios();drawIdleBall();drawMball(now);drawPower();drawMsg(now)}
+  function say(t,ms=1100){st.msg=t;st.msgT=performance.now()+ms}
+  function land(b){const p=P(b.x,b.z);let bc=null;for(const c of st.cups){if(!c.alive)continue;const g=cupGeo(c);const d=Math.hypot((p.x-g.p.x)/g.rx,(p.y-g.p.y)/(g.ry*1.25));if(!bc||d<bc.d)bc={c,d,g}}
+    if(bc&&bc.d<.8){bc.c.alive=false;st.fx.push({x:bc.g.p.x,y:bc.g.p.y,r:bc.g.rx,t:performance.now()});b.gone=true;b.alpha=0;if(navigator.vibrate)try{navigator.vibrate(40)}catch(_){}
+      if(st.vs){const id=tirador()||'yo';st.vs.hechos[id]=(st.vs.hechos[id]||0)+1}
+      if(!vivos()){st.done=true;if(st.mode==='prac'){const bb=best(),rec=!bb||st.tiros<bb;if(rec)setBest(st.tiros);say(rec?'¡Récord! '+st.tiros+' tiros':'¡Limpiaste la mesa!',4000);setTimeout(finPrac,700,rec)}else{say('¡Ganaste!',4000);setTimeout(finVs,700,true)}}
+      else say(['¡Adentro!','¡Vaso!','¡Embocó!','¡Toma!'][Math.floor(Math.random()*4)]);return 'hit'}
+    if(bc&&bc.d<1.35){say('¡Pegó en el borde!');b.vx=(p.x>bc.g.p.x?1:-1)*.35;b.vz=.25;b.bounce=1;return 'rim'}
+    say(b.z>1.08?'¡Se pasó!':Math.abs(b.x)>.5?'¡Afuera!':'Uff, cerca');return 'miss'}
+  // después de cada tiro tuyo: siguiente tiro, o turno de la máquina
+  function after(){if(st.mode!=='vs'||st.done)return;const v=st.vs;v.quedan--;v.idx++;
+    if(v.quedan>0){say('Tira '+nomb(tirador()),1200);upd();return}
+    v.turno='maq';v.quedan=2;upd();setTimeout(maqTiro,700)}
+  function maqTiro(){if(st.done||!on&&false)return;const v=st.vs;if(!v||v.turno!=='maq')return;
+    const hit=Math.random()<DIF[v.dif].p*(v.mios<=2?.85:1);const g=G();
+    st.mball={t0:performance.now(),dur:900,x0:(Math.random()-.5)*.3,x1:g.cx+(Math.random()-.5)*W*.4,hit};say('Tira la máquina…',900);kick()}
+  function maqLanded(m){const v=st.vs;if(m.hit){v.mios--;v.maqHechos++;say('¡Te embocaron uno!',1100);if(navigator.vibrate)try{navigator.vibrate([30,40,30])}catch(_){}}else say(['La máquina erró','¡Afuera!','Pegó en el borde y salió'][Math.floor(Math.random()*3)],1000);
+    upd();if(v.mios<=0){st.done=true;say('Perdiste…',4000);setTimeout(finVs,900,false);return}
+    v.quedan--;if(v.quedan>0){setTimeout(maqTiro,800);return}
+    setTimeout(()=>{v.turno='yo';v.quedan=2;say('Tu turno · tira '+nomb(tirador()),1600);upd();kick()},900)}
+  function finPrac(rec){$('#mjFin').hidden=false;$('#mjFinT').textContent=rec?`¡Nuevo récord: ${st.tiros} tiros!`:`Limpiaste los 6 vasos en ${st.tiros} tiros`;$('#mjFinS').textContent=`Tu récord: ${best()} tiros`;upd()}
+  function finVs(gano){const v=st.vs;$('#mjFin').hidden=false;const res=gano?`${v.mios}-0`:`${vivos()}-0`;
+    $('#mjFinT').textContent=gano?`¡Ganaste ${res}!`:`Perdiste ${res}`;
+    const det=Object.entries(v.hechos).map(([id,n])=>`${nomb(id==='yo'?'':id)} ${n}`).join(' · ');
+    $('#mjFinS').textContent=`${v.tipo==='2v2'?'2 vs 2':'1 vs 1'} · ${DIF[v.dif].n}${det?' · Vasos: '+det:''}`;upd()}
+  function step(now){raf=0;const b=st.ball;
+    if(b){const t=Math.min(1,(now-b.t0)/b.dur);
+      if(!b.landed){b.x=b.xs+(b.xt-b.xs)*t;b.z=b.zs+(b.zt-b.zs)*t;b.h=b.hm*4*t*(1-t)*P(0,b.z).k;if(t>=1){b.landed=true;b.res=land(b);b.t1=now}}
+      else{const k=now-b.t1;if(b.res==='hit'){if(k>250){st.ball=null;upd();after()}}
+        else{const dt=16/1000;b.x+=(b.vx||(b.xt-b.xs)*.5)*dt;b.z+=(b.vz||.6)*dt;b.h=b.bounce?Math.max(0,Math.sin(Math.min(1,k/350)*Math.PI)*18*P(0,b.z).k):0;b.alpha=Math.max(0,1-k/700);if(k>700){st.ball=null;upd();after()}}}}
+    const m=st.mball;if(m&&now-m.t0>=m.dur){st.mball=null;maqLanded(m)}
+    for(const c of st.cups)if(!c.alive&&c.fall<1)c.fall=Math.min(1,c.fall+.06);
+    draw(now);if(on&&(st.ball||st.mball||st.cups.some(c=>!c.alive&&c.fall<1)||st.fx.length||now<st.msgT||st.drag))kick()}
+  function kick(){if(!raf&&on)raf=requestAnimationFrame(step)}
+  const canThrow=()=>st.mode&&!st.ball&&!st.done&&(!st.vs||st.vs.turno==='yo');
+  cv.addEventListener('pointerdown',e=>{if(!canThrow())return;cv.setPointerCapture(e.pointerId);const r=cv.getBoundingClientRect();st.drag={x0:e.clientX-r.left,y0:e.clientY-r.top,x:e.clientX-r.left,y:e.clientY-r.top};kick()});
+  cv.addEventListener('pointermove',e=>{if(!st.drag)return;const r=cv.getBoundingClientRect();st.drag.x=e.clientX-r.left;st.drag.y=e.clientY-r.top;kick()});
+  cv.addEventListener('pointerup',()=>{const d=st.drag;if(!d)return;st.drag=null;const dy=d.y0-d.y,dx=d.x-d.x0;if(dy<25){kick();return}
+    const pw=Math.max(0,Math.min(1.35,dy/(H*.55))),xt=Math.max(-.9,Math.min(.9,dx/(G().wN)*1.6));
+    st.tiros++;upd();st.ball={xs:0,zs:.02,xt,zt:pw,x:0,z:.02,h:0,hm:H*(.28+.22*pw),t0:performance.now(),dur:520+380*pw,landed:false};kick()});
+  cv.addEventListener('pointercancel',()=>{st.drag=null;kick()});
+  // Pantalla de inicio: modo, 1v1/2v2, quién sos, tu pareja, dificultad
+  function rSetup(){const ps=Object.values(PL).filter(p=>!p.agg&&!anonG(p.id)).sort((a,b)=>a.nombre.localeCompare(b.nombre));
+    const opt=(sel,ex)=>`<option value="">Elegí…</option>`+ps.filter(p=>p.id!==ex).map(p=>`<option value="${esc(p.id)}" ${p.id===sel?'selected':''}>${esc(p.nombre)}</option>`).join('');
+    const seg=(k,v,t)=>`<button type="button" class="mini" data-mjset="${k}" data-v="${v}" aria-pressed="${SET[k]===v}" style="flex:1;min-height:46px;${SET[k]===v?'background:var(--red);border-color:var(--red);color:#fff':''}">${t}</button>`;
+    $('#mjSetupIn').innerHTML=`<b class="mjT">¿A qué jugamos?</b>
+      <div class="row" style="gap:8px;width:100%">${seg('modo','prac','Embocar 6')}${seg('modo','vs','Contra la máquina')}</div>
+      ${SET.modo==='prac'?`<p class="mute" style="margin:2px 0">Embocá los 6 vasos en la menor cantidad de tiros. Récord: ${best()?best()+' tiros':'todavía ninguno'}.</p>`
+      :`<div class="row" style="gap:8px;width:100%">${seg('tipo','1v1','1 vs 1')}${seg('tipo','2v2','2 vs 2')}</div>
+        <label class="mjL">Vos sos<select class="sel" id="mjYo">${opt(SET.yo,SET.tipo==='2v2'?SET.pareja:'')}</select></label>
+        ${SET.tipo==='2v2'?`<label class="mjL">Tu pareja<select class="sel" id="mjPar">${opt(SET.pareja,SET.yo)}</select></label>`:''}
+        <span class="mjL" style="margin-bottom:-4px">Dificultad</span><div class="row" style="gap:8px;width:100%">${seg('dif','facil','Fácil')}${seg('dif','medio','Medio')}${seg('dif','dificil','Difícil')}</div>
+        <p class="mute" style="margin:0;font-size:13px">Cada turno se tiran 2 pelotitas${SET.tipo==='2v2'?' (una cada uno)':''}. Gana el que emboca los 6 vasos del otro.</p>`}
+      <p id="mjSM" role="status" style="color:var(--red);margin:0;min-height:18px"></p>
+      <button class="big" type="button" id="mjGo" style="width:100%;min-height:58px;font-size:24px">¡A jugar!</button>`}
+  function openSetup(){rSetup();$('#mjFin').hidden=true;$('#mjSetup').hidden=false}
+  $('#mjSetup').addEventListener('click',e=>{const b=e.target.closest('[data-mjset]');if(b){SET[b.dataset.mjset]=b.dataset.v;rSetup();return}
+    if(e.target.closest('#mjGo')){if(SET.modo==='vs'){if(!SET.yo){$('#mjSM').textContent='Elegí quién sos.';return}if(SET.tipo==='2v2'&&!SET.pareja){$('#mjSM').textContent='Elegí tu pareja.';return}}
+      try{localStorage.setItem('bp_mini_set',JSON.stringify(SET))}catch(_){}start()}});
+  $('#mjSetup').addEventListener('change',e=>{if(e.target.id==='mjYo'){SET.yo=e.target.value;if(SET.pareja===SET.yo)SET.pareja='';rSetup()}if(e.target.id==='mjPar'){SET.pareja=e.target.value;rSetup()}});
+  $('#mjReset').addEventListener('click',()=>{if(st.mode)start();else openSetup()});$('#mjModo').addEventListener('click',openSetup);
+  $('#mjOtra').addEventListener('click',start);$('#mjCambiar').addEventListener('click',openSetup);
+  window.addEventListener('resize',()=>{if(on)size()});
+  rack();
+  return {show(v){on=v;if(v){size();if(!st.mode)openSetup();kick()}}}})();
+if(location.hash==='#minijuego')MINI.show(true);
 // ---------- Editar un partido ya cargado ----------
 var ED=null;
 function openEdit(id){const m=M.find(x=>x.id===id);if(!m)return;
