@@ -963,6 +963,11 @@ const MINI=(()=>{const cv=$('#mjC'),ctx=cv.getContext('2d');let W=0,H=0,DPR=1,ra
   const vivos=()=>st.cups.filter(c=>c.alive).length;
   const tirador=()=>{const v=st.vs;if(!v)return '';return v.tipo==='2v2'?(v.idx%2?v.pareja:v.yo):v.yo};
   const nomb=id=>id?(PL[id]?PL[id].nombre:id):'Vos';
+  // Puntería del compañero según cómo le va en el torneo: % de partidos ganados y vasos por partido (si hay vasos anotados).
+  function punteria(id){const S=PL[id]&&PL[id].st;if(!S||!S.pj)return .26;const r1=(S.pg+2)/(S.pj+4);let cups=0,n=0;
+    for(const e of S.log){const t=e.m.tiros;if(t&&Object.keys(t).length){n++;cups+=+t[id]||0}}
+    const r=n>=3?.5*r1+.5*Math.min(1,(cups+3)/(n+2)/3):r1;return Math.max(.1,Math.min(.5,.1+.4*r))}
+  const esCompa=()=>{const v=st.vs;return !!v&&v.tipo==='2v2'&&v.idx%2===1};
   function start(){st.mode=SET.modo;rack();st.tiros=0;st.ball=null;st.mball=null;st.done=false;st.fx=[];$('#mjFin').hidden=true;$('#mjSetup').hidden=true;
     if(st.mode==='vs'){st.vs={tipo:SET.tipo,yo:SET.yo,pareja:SET.tipo==='2v2'?SET.pareja:'',dif:SET.dif,mios:6,turno:'yo',quedan:2,idx:0,hechos:{},maqHechos:0};say('Tira '+nomb(tirador()),2200)}
     else{st.vs=null;say('Deslizá hacia arriba para tirar',2600)}
@@ -994,7 +999,7 @@ const MINI=(()=>{const cv=$('#mjC'),ctx=cv.getContext('2d');let W=0,H=0,DPR=1,ra
   function drawBall(){const b=st.ball;if(!b)return;const p=P(b.x,b.z),rr=9*p.k*(1+b.h/(H*.9));
     if(!b.gone){ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(p.x,p.y,rr*.9,rr*.4,0,0,7);ctx.fill()}ballAt(p.x,p.y-b.h,rr,b.alpha==null?1:b.alpha)}
   function drawMball(now){const m=st.mball;if(!m)return;const t=Math.min(1,(now-m.t0)/m.dur);const a=P(m.x0,1.02),x=a.x+(m.x1-a.x)*t,y0=a.y+(H*1.02-a.y)*t,h=H*.32*4*t*(1-t),rr=6+t*20;ballAt(x,y0-h,rr,t>.85?(1-t)/.15:1)}
-  function drawIdleBall(){if(st.ball||st.done||(st.vs&&st.vs.turno!=='yo'))return;const g=G(),r=13;let x=g.cx,y=g.yN-26;if(st.drag){x+=(st.drag.x-st.drag.x0)*.25;y+=Math.max(-30,(st.drag.y-st.drag.y0)*.15)}ballAt(x,y,r,1)}
+  function drawIdleBall(){if(st.ball||st.done||(st.vs&&(st.vs.turno!=='yo'||esCompa())))return;const g=G(),r=13;let x=g.cx,y=g.yN-26;if(st.drag){x+=(st.drag.x-st.drag.x0)*.25;y+=Math.max(-30,(st.drag.y-st.drag.y0)*.15)}ballAt(x,y,r,1)}
   function drawPower(){const d=st.drag;if(!d)return;const p=Math.max(0,Math.min(1.25,(d.y0-d.y)/(H*.55)));const x=W-14,y0=H*.88,hh=H*.5;
     ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(x-4,y0-hh,8,hh);ctx.fillStyle=p>1?'#e0262d':'#f5b02a';ctx.fillRect(x-4,y0-hh*Math.min(1,p/1.25),8,hh*Math.min(1,p/1.25))}
   function drawFx(now){st.fx=st.fx.filter(f=>now-f.t<700);for(const f of st.fx){const k=(now-f.t)/700;ctx.globalAlpha=1-k;ctx.fillStyle='#f5d27a';for(let i=0;i<8;i++){const a=i/8*Math.PI*2;ctx.beginPath();ctx.arc(f.x+Math.cos(a)*f.r*(.6+k*1.6),f.y-f.r*.3+Math.sin(a)*f.r*.5*(.6+k*1.6)-k*f.r,2.2,0,7);ctx.fill()}ctx.globalAlpha=1}}
@@ -1012,7 +1017,7 @@ const MINI=(()=>{const cv=$('#mjC'),ctx=cv.getContext('2d');let W=0,H=0,DPR=1,ra
     say(b.z>1.08?'¡Se pasó!':Math.abs(b.x)>.5?'¡Afuera!':'Uff, cerca');return 'miss'}
   // después de cada tiro tuyo: siguiente tiro, o turno de la máquina
   function after(){if(st.mode!=='vs'||st.done)return;const v=st.vs;v.quedan--;v.idx++;
-    if(v.quedan>0){say('Tira '+nomb(tirador()),1200);upd();return}
+    if(v.quedan>0){say('Tira '+nomb(tirador()),1200);upd();if(esCompa())setTimeout(tiraCompa,900);return}
     v.turno='maq';v.quedan=2;upd();setTimeout(maqTiro,700)}
   function maqTiro(){if(st.done||!on&&false)return;const v=st.vs;if(!v||v.turno!=='maq')return;
     const hit=Math.random()<DIF[v.dif].p*(v.mios<=2?.85:1);const g=G();
@@ -1020,7 +1025,11 @@ const MINI=(()=>{const cv=$('#mjC'),ctx=cv.getContext('2d');let W=0,H=0,DPR=1,ra
   function maqLanded(m){const v=st.vs;if(m.hit){v.mios--;v.maqHechos++;say('¡Te embocaron uno!',1100);if(navigator.vibrate)try{navigator.vibrate([30,40,30])}catch(_){}}else say(['La máquina erró','¡Afuera!','Pegó en el borde y salió'][Math.floor(Math.random()*3)],1000);
     upd();if(v.mios<=0){st.done=true;say('Perdiste…',4000);setTimeout(finVs,900,false);return}
     v.quedan--;if(v.quedan>0){setTimeout(maqTiro,800);return}
-    setTimeout(()=>{v.turno='yo';v.quedan=2;say('Tu turno · tira '+nomb(tirador()),1600);upd();kick()},900)}
+    setTimeout(()=>{v.turno='yo';v.quedan=2;say('Tu turno · tira '+nomb(tirador()),1600);upd();kick();if(esCompa())setTimeout(tiraCompa,900)},900)}
+  function tiraCompa(){const v=st.vs;if(!v||st.done||v.turno!=='yo'||!esCompa()||st.ball)return;const al=st.cups.filter(c=>c.alive);if(!al.length)return;
+    const c=al[Math.floor(Math.random()*al.length)],hit=Math.random()<punteria(v.pareja);let xt=c.x,zt=c.z;
+    if(!hit){const a=Math.random()*Math.PI*2;xt+=Math.cos(a)*c.r*(1.7+Math.random()*1.2);zt+=Math.sin(a)*.06*(1.4+Math.random());if(Math.random()<.25)zt=c.z+.2+Math.random()*.15}
+    st.tiros++;upd();st.ball={xs:0,zs:.02,xt,zt,x:0,z:.02,h:0,hm:H*(.28+.22*zt),t0:performance.now(),dur:520+380*zt,landed:false};kick()}
   function finPrac(rec){$('#mjFin').hidden=false;$('#mjFinT').textContent=rec?`¡Nuevo récord: ${st.tiros} tiros!`:`Limpiaste los 6 vasos en ${st.tiros} tiros`;$('#mjFinS').textContent=`Tu récord: ${best()} tiros`;upd()}
   function finVs(gano){const v=st.vs;$('#mjFin').hidden=false;const res=gano?`${v.mios}-0`:`${vivos()}-0`;
     $('#mjFinT').textContent=gano?`¡Ganaste ${res}!`:`Perdiste ${res}`;
@@ -1035,7 +1044,7 @@ const MINI=(()=>{const cv=$('#mjC'),ctx=cv.getContext('2d');let W=0,H=0,DPR=1,ra
     for(const c of st.cups)if(!c.alive&&c.fall<1)c.fall=Math.min(1,c.fall+.06);
     draw(now);if(on&&(st.ball||st.mball||st.cups.some(c=>!c.alive&&c.fall<1)||st.fx.length||now<st.msgT||st.drag))kick()}
   function kick(){if(!raf&&on)raf=requestAnimationFrame(step)}
-  const canThrow=()=>st.mode&&!st.ball&&!st.done&&(!st.vs||st.vs.turno==='yo');
+  const canThrow=()=>st.mode&&!st.ball&&!st.done&&(!st.vs||(st.vs.turno==='yo'&&!esCompa()));
   cv.addEventListener('pointerdown',e=>{if(!canThrow())return;cv.setPointerCapture(e.pointerId);const r=cv.getBoundingClientRect();st.drag={x0:e.clientX-r.left,y0:e.clientY-r.top,x:e.clientX-r.left,y:e.clientY-r.top};kick()});
   cv.addEventListener('pointermove',e=>{if(!st.drag)return;const r=cv.getBoundingClientRect();st.drag.x=e.clientX-r.left;st.drag.y=e.clientY-r.top;kick()});
   cv.addEventListener('pointerup',()=>{const d=st.drag;if(!d)return;st.drag=null;const dy=d.y0-d.y,dx=d.x-d.x0;if(dy<25){kick();return}
@@ -1053,7 +1062,7 @@ const MINI=(()=>{const cv=$('#mjC'),ctx=cv.getContext('2d');let W=0,H=0,DPR=1,ra
         <label class="mjL">Vos sos<select class="sel" id="mjYo">${opt(SET.yo,SET.tipo==='2v2'?SET.pareja:'')}</select></label>
         ${SET.tipo==='2v2'?`<label class="mjL">Tu pareja<select class="sel" id="mjPar">${opt(SET.pareja,SET.yo)}</select></label>`:''}
         <span class="mjL" style="margin-bottom:-4px">Dificultad</span><div class="row" style="gap:8px;width:100%">${seg('dif','facil','Fácil')}${seg('dif','medio','Medio')}${seg('dif','dificil','Difícil')}</div>
-        <p class="mute" style="margin:0;font-size:13px">Cada turno se tiran 2 pelotitas${SET.tipo==='2v2'?' (una cada uno)':''}. Gana el que emboca los 6 vasos del otro.</p>`}
+        <p class="mute" style="margin:0;font-size:13px">Cada turno se tiran 2 pelotitas${SET.tipo==='2v2'?': una tirás vos y la otra tu pareja':''}. Gana el que emboca los 6 vasos del otro.</p>`}
       <p id="mjSM" role="status" style="color:var(--red);margin:0;min-height:18px"></p>
       <button class="big" type="button" id="mjGo" style="width:100%;min-height:58px;font-size:24px">¡A jugar!</button>`}
   function openSetup(){rSetup();$('#mjFin').hidden=true;$('#mjSetup').hidden=false}
