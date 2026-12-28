@@ -1131,7 +1131,12 @@ function nextMatch(f){const lp=loopNext(f);if(lp)return lp;const so=(D.sorteos||
   const cnt={},li={};P.forEach(p=>{cnt[p]=0;li[p]=-1});L.forEach((m,i)=>[...m.g,...m.p].forEach(id=>{if(id in cnt){cnt[id]++;li[id]=i}}));
   const rest=P.filter(p=>!W.includes(p));if(rest.length<2)return null;
   const hs=t=>{let h=2166136261;for(const c of t)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};const rnd={};rest.forEach(p=>rnd[p]=hs(p+'|'+f+'|'+L.length));rest.sort((a,b)=>cnt[a]-cnt[b]||li[a]-li[b]||rnd[a]-rnd[b]);
-  return [key(W),key(rest.slice(0,2))]}
+  // Las parejas ya armadas entran juntas; el resto entra por quien jugó menos.
+  const fx=(so.fijas||[]).filter(pr=>pr.every(x=>rest.includes(x)));if(!fx.length)return [key(W),key(rest.slice(0,2))];
+  const enF=new Set(fx.flat()),U=[...fx.map(pr=>({ids:pr,c:(cnt[pr[0]]+cnt[pr[1]])/2,l:Math.max(li[pr[0]],li[pr[1]]),r:Math.min(rnd[pr[0]],rnd[pr[1]])})),...rest.filter(x=>!enF.has(x)).map(x=>({ids:[x],c:cnt[x],l:li[x],r:rnd[x]}))];
+  U.sort((a,b)=>a.c-b.c||a.l-b.l||a.r-b.r);const u0=U[0];if(u0.ids.length===2)return [key(W),key(u0.ids)];
+  const u1=U.find(u=>u!==u0&&u.ids.length===1);if(u1)return [key(W),key([u0.ids[0],u1.ids[0]])];
+  const up=U.find(u=>u.ids.length===2);return up?[key(W),key(up.ids)]:null}
 // Sin sorteo: reconoce la rueda (el ganador sigue, el que pierde va al final de la fila y entra el que espera hace más).
 // Solo sugiere cuando la fila ya se confirmó con los partidos jugados; si no, null (se muestra solo el partido en vivo).
 function loopNext(f){const L=desdeSorteo(f);if(!L.length)return null;let Q=[],run=0,prev=null;
@@ -1140,16 +1145,25 @@ function loopNext(f){const L=desdeSorteo(f);if(!L.length)return null;let Q=[],ru
     else{Q=[];run=0}
     Q.push(p);prev=g}
   if(!prev||!Q.length||run<Math.min(2,Q.length))return null;return [prev,Q[0]]}
-const SORT={sel:new Set(),res:null,solo:null};
+const SORT={sel:new Set(),res:null,solo:null,fix:[]};
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const r=new Uint32Array(1);crypto.getRandomValues(r);const j=r[0]%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
 function rSorteo(){const el=$('#srt');if(!el)return;
   el.querySelector('#srtP').innerHTML=[...pls(),...gls()].map(p=>`<button class="pick" data-sp="${esc(p.id)}" aria-pressed="${SORT.sel.has(p.id)}">${esc(p.nombre)}${p.inv?' (inv.)':''}</button>`).join('');
+  SORT.fix=SORT.fix.filter(pr=>pr.every(x=>SORT.sel.has(x)));const enFix=new Set(SORT.fix.flat()),libres=[...SORT.sel].filter(x=>!enFix.has(x));
+  const conocidas=Object.values(PA).filter(P=>P.j&&P.j.length===2&&!P.agg&&P.j.every(x=>SORT.sel.has(x)&&!enFix.has(x)));
+  const fo=(sel,ex)=>`<option value="">Elegí…</option>`+libres.filter(x=>x!==ex).map(x=>`<option value="${esc(x)}" ${x===sel?'selected':''}>${esc(nm(x))}</option>`).join('');
+  el.querySelector('#srtF').innerHTML=SORT.sel.size<2?'':`<h4 style="margin:14px 0 4px">Parejas ya armadas <span class="mute" style="font-weight:400">(opcional)</span></h4><p class="mute" style="margin:0 0 8px;font-size:13px">Si alguna pareja ya está formada, marcala acá y el sorteo no la separa.</p>
+    ${SORT.fix.map((pr,i)=>`<div class="arow"><b>${esc(pName(key(pr)))}${PA[key(pr)]&&PA[key(pr)].nombre?` <span class="mute" style="font-weight:400">(${esc(lst(pr.map(nm)))})</span>`:''}</b><button class="mini danger" data-sfixdel="${i}" aria-label="Sacar pareja">×</button></div>`).join('')}
+    ${conocidas.length?`<div class="picks" style="margin-top:6px">${conocidas.map(P=>`<button class="pick" data-sfixk="${esc(P.k)}">+ ${esc(pName(P.k))}</button>`).join('')}</div>`:''}
+    ${libres.length>=2?`<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><select class="in" id="sfA" style="flex:1 1 120px;min-height:44px">${fo('', '')}</select><select class="in" id="sfB" style="flex:1 1 120px;min-height:44px">${fo('','')}</select><button class="mini" data-srt="fixadd" style="min-height:44px">Armar pareja</button></div>`:''}`;
+  const go=el.querySelector('[data-srt="go"]');if(go)go.textContent=libres.length<=1&&SORT.fix.length?'Armar equipos':'Sortear';
   el.querySelector('#srtN').textContent=SORT.sel.size+' presentes';
-  el.querySelector('#srtR').innerHTML=SORT.res?`<h4>Equipos</h4>${SORT.res.map((p,i)=>`<div class="arow"><b>${i+1}. ${esc(lst(p.map(nm)))}</b></div>`).join('')}${SORT.solo?`<p class="mute">${esc(nm(SORT.solo))} queda sin pareja: juega 1 vs 1 o con un invitado.</p>`:''}
+  el.querySelector('#srtR').innerHTML=SORT.res?`<h4>Equipos</h4>${SORT.res.map((p,i)=>{const k=key(p),fx=SORT.fix.some(f=>key(f)===k),n=PA[k]&&PA[k].nombre;return `<div class="arow"><b>${i+1}. ${esc(n?n+' ('+lst(p.map(nm))+')':lst(p.map(nm)))}</b>${fx?'<span class="mute" style="font-size:13px">ya armada</span>':''}</div>`}).join('')}${SORT.solo?`<p class="mute">${esc(nm(SORT.solo))} queda sin pareja: juega 1 vs 1 o con un invitado.</p>`:''}
     <div class="row" style="margin-top:10px"><button class="btn ghost" data-srt="again">Volver a sortear</button><button class="btn" data-srt="ok">Usar estos equipos</button></div>`:''}
-function openSorteo(){const f=ADM.fecha;const prev=(D.sorteos||{})[f];SORT.sel=new Set(prev?prev.pares.flat().concat(prev.solo?[prev.solo]:[]):[]);SORT.res=prev?prev.pares:null;SORT.solo=prev?prev.solo||null:null;
+function openSorteo(){const f=ADM.fecha;const prev=(D.sorteos||{})[f];SORT.sel=new Set(prev?prev.pares.flat().concat(prev.solo?[prev.solo]:[]):[]);SORT.res=prev?prev.pares:null;SORT.solo=prev?prev.solo||null:null;SORT.fix=prev&&prev.fijas?prev.fijas.map(x=>[...x]):[];
   open(`<div class="phead"><h2 id="shT">Sortear equipos</h2><button class="x" data-close aria-label="Cerrar">×</button></div><div id="srt"><p class="mute">Tocá los que vinieron hoy.</p><div class="picks" id="srtP"></div>
     <div class="row"><input class="in" id="srtNew" maxlength="30" placeholder="¿Vino alguien nuevo? Escribí su nombre" style="flex:1 1 200px"><button class="mini" data-srt="new">Agregar</button></div>
+    <div id="srtF"></div>
     <div class="row" style="margin-top:10px;justify-content:space-between"><span class="mute" id="srtN"></span><button class="btn" data-srt="go">Sortear</button></div><div class="msg" id="srtM"></div><div id="srtR"></div></div>`);rSorteo()}
 function goCargar(f,sede,modo){ADM.fecha=f;ADM.sede=sede||'';ADM.prefill=true;setModo(modo||'2v2');LIVE.A={left:6,by:{}};LIVE.B={left:6,by:{}};LIVE.hist=[];['A','B'].forEach(s=>{sideEl(s).querySelector('[data-pick]').value='';sideEl(s).querySelector('[data-cup]').value=''});showA('cargar')}
 function wireAdm(){if(!sb)return;
@@ -1186,9 +1200,13 @@ function wireAdm(){if(!sb)return;
     if(b.dataset.psave){const k=b.dataset.psave,inp=[...document.querySelectorAll('[data-pn]')].find(x=>x.dataset.pn===k),n=inp.value.trim()||null,j=k.split('+').sort(),ex=(RAW.p||[]).find(p=>key(p.j)===k);
       run(ex?sb.from('parejas').update({nombre:n}).eq('id',ex.id):sb.from('parejas').insert({j,nombre:n}),'#nPm',n?'Ahora se llaman '+n+'.':'Nombre borrado.');return}
     if(b.dataset.sp){const id=b.dataset.sp;SORT.sel.has(id)?SORT.sel.delete(id):SORT.sel.add(id);SORT.res=null;rSorteo();return}
+    if(b.dataset.sfixk){SORT.fix.push(b.dataset.sfixk.split('+'));SORT.res=null;rSorteo();return}
+    if(b.dataset.sfixdel){SORT.fix.splice(+b.dataset.sfixdel,1);SORT.res=null;rSorteo();return}
     if(b.dataset.srt){const a=b.dataset.srt;
-      if(a==='go'||a==='again'){if(SORT.sel.size<2)return msg('#srtM','Elegí al menos 2 jugadores.',true);const x=shuffle([...SORT.sel]);SORT.solo=x.length%2?x.pop():null;SORT.res=[];for(let i=0;i<x.length;i+=2)SORT.res.push([x[i],x[i+1]]);rSorteo();return}
-      if(a==='ok'){const f=ADM.fecha;run(sb.from('config').upsert({clave:'sorteo:'+f,valor:{pares:SORT.res,solo:SORT.solo,n0:Math.max(0,...M.filter(m=>m.fecha===f).map(m=>m.n))}}),'#cM','Equipos guardados. Ya te dejé armado el primer partido.').then(ok=>{if(ok){close();ADM.prefill=true}});return}
+      if(a==='fixadd'){const A=$('#sfA').value,B=$('#sfB').value;if(!A||!B||A===B)return msg('#srtM','Elegí los dos jugadores de la pareja.',true);SORT.fix.push([A,B]);SORT.res=null;rSorteo();return}
+      if(a==='go'||a==='again'){if(SORT.sel.size<2)return msg('#srtM','Elegí al menos 2 jugadores.',true);const enF=new Set(SORT.fix.flat());const x=shuffle([...SORT.sel].filter(id=>!enF.has(id)));SORT.solo=x.length%2?x.pop():null;
+        const rnd=[];for(let i=0;i<x.length;i+=2)rnd.push([x[i],x[i+1]]);SORT.res=shuffle([...SORT.fix.map(p=>[...p]),...rnd]);if(SORT.res.length<2&&!SORT.solo)return msg('#srtM','Con una sola pareja no hay partido: sumá más jugadores.',true);rSorteo();return}
+      if(a==='ok'){const f=ADM.fecha;run(sb.from('config').upsert({clave:'sorteo:'+f,valor:{pares:SORT.res,solo:SORT.solo,fijas:SORT.fix,n0:Math.max(0,...M.filter(m=>m.fecha===f).map(m=>m.n))}}),'#cM','Equipos guardados. Ya te dejé armado el primer partido.').then(ok=>{if(ok){close();ADM.prefill=true}});return}
       if(a==='new'){const n=$('#srtNew').value.trim();if(!n)return;const dup=Object.values(PL).find(p=>[p.nombre,...p.alias].some(x=>nz(x)===nz(n)));if(dup){SORT.sel.add(dup.id);$('#srtNew').value='';rSorteo();return}
         let id=nz(n).replace(/[^a-z0-9]/g,'')||'jugador',bb=id,i=2;while(PL[id])id=bb+i++;run(sb.from('jugadores').insert({id,nombre:n,alias:[]}),'#srtM',n+' agregado.').then(ok=>{if(ok){PL[id]={id,nombre:n,alias:[],st:NS(),s1:NS(),s2:NS(),s3:NS(),comp:{}};SORT.sel.add(id);$('#srtNew').value='';rSorteo()}});return}}
     if(b.dataset.modo){ADM.modo=b.dataset.modo;document.querySelectorAll('#cModo button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));['A','B'].forEach(s=>{sideEl(s).querySelector('[data-pick]').value='';sideEl(s).querySelector('[data-cup]').value=''});resetLive();rPick();return}
